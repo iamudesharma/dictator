@@ -1,0 +1,151 @@
+namespace lab
+@derive(Copy) @repr(transparent)
+struct Obj { priv raw: u64 }
+@derive(Copy) @repr(C)
+struct Pair { a: u32, b: u32 }
+priv extern service Kit {
+    fn log(fd: i32, s: [u8]) -> i64 = "write"
+    @objc_class("AVCaptureDevice") fn device() -> Obj
+    @objc("authorizationStatusForMediaType:") fn auth(device: Obj, media: Obj) -> i64
+    fn request() = "lab_permission"
+    fn format() -> u64 = "lab_format"
+    fn callback() -> u64 = "lab_counter"
+    fn frames() -> u32 = "lab_frames"
+    fn new_input(format: u64, callback: u64, data: u64, runloop: u64, mode: u64, flags: u32, @ptr mut q: [u64]) -> i32 = "AudioQueueNewInput"
+    fn allocate(q: u64, bytes: u32, @ptr mut buffer: [u64]) -> i32 = "AudioQueueAllocateBuffer"
+    fn enqueue(q: u64, b: u64, n: u32, desc: u64) -> i32 = "AudioQueueEnqueueBuffer"
+    fn start(q: u64, when: u64) -> i32 = "AudioQueueStart"
+    fn stop(q: u64, immediate: bool) -> i32 = "AudioQueueStop"
+    fn close(q: u64, immediate: bool) -> i32 = "AudioQueueDispose"
+    @c_symbol("lab_hotkey") fn hotkey() -> std.ffi.CFn<fn(u64,u64,u64) -> i32>
+    fn install(t: u64, cb: std.ffi.CFn<fn(u64,u64,u64) -> i32>, n: u32, @ptr types: [u32], context: u64, @ptr mut token: [u64]) -> i32 = "InstallEventHandler"
+    fn uninstall(h: u64) -> i32 = "RemoveEventHandler"
+    fn create(allocator: u64, group: u32, kind: u32, time: f64, flags: u32, @ptr mut event: [u64]) -> i32 = "CreateEvent"
+    fn send(e: u64,t: u64) -> i32 = "SendEventToEventTarget"
+    fn release_event(e: u64) = "ReleaseEvent"
+    fn nap(sec: u32) -> u32 = "sleep"
+    fn push() -> u64 = "objc_autoreleasePoolPush"
+    fn pop(p: u64) = "objc_autoreleasePoolPop"
+    @objc_class("NSApplication") fn app() -> Obj
+    @objc("sharedApplication") fn shared(c: Obj) -> Obj
+    @objc("setActivationPolicy:") fn policy(a: Obj, n: i64) -> bool
+    @objc("finishLaunching") fn launch(a: Obj)
+    @objc_class("NSStatusBar") fn bar() -> Obj
+    @objc("systemStatusBar") fn system(c: Obj) -> Obj
+    @objc("statusItemWithLength:") fn item(b: Obj, w: f64) -> Obj
+    @objc("button") fn button(i: Obj) -> Obj
+    @objc("setTitle:") fn title(b: Obj,s: Obj)
+    @objc("removeStatusItem:") fn remove(b: Obj,i: Obj)
+    @objc_class("NSString") fn strclass() -> Obj
+    @objc("stringWithUTF8String:") fn string(c: Obj,s: std.ffi.CStr) -> Obj
+    @objc_class("NSPasteboard") fn board() -> Obj
+    @objc("pasteboardWithUniqueName") fn private_board(c: Obj) -> Obj
+    @objc("clearContents") fn clear(b: Obj) -> i64
+    @objc("setString:forType:") fn write(b: Obj,s: Obj,t: Obj) -> bool
+    @objc("stringForType:") fn read(b: Obj,t: Obj) -> u64
+    @objc("isEqualToString:") fn equal(s: Obj,t: Obj) -> bool
+    @objc("releaseGlobally") fn dispose(b: Obj)
+    fn trusted() -> bool = "AXIsProcessTrusted"
+    fn ax() -> u64 = "AXUIElementCreateSystemWide"
+    fn pid() -> i32 = "getpid"
+    fn ax_app(id: i32) -> u64 = "AXUIElementCreateApplication"
+    fn attr(a: u64, k: Obj, @ptr mut out: [u64]) -> i32 = "AXUIElementCopyAttributeValue"
+    fn release(p: u64) = "CFRelease"
+    fn target() -> u64 = "GetApplicationEventTarget"
+    fn register(code: u32,mods: u32, move id: Pair,t: u64,flags: u32,@ptr mut out: [u64]) -> i32 = "RegisterEventHotKey"
+    fn unregister(h: u64) -> i32 = "UnregisterEventHotKey"
+    fn spin(seconds: f64) -> i32 = "RunCurrentEventLoop"
+}
+@c_fn("lab_hotkey")
+pub fn hotkey_cb(_next: u64, _event: u64, _data: u64) -> i32 { 1729 }
+
+fn microphone() -> u8 needs { Kit } {
+    let audio = Kit.string(Kit.strclass(),c"soun")
+    if Kit.auth(Kit.device(),audio) == 0 {
+        Kit.request()
+        for i in 0..120 {
+            if Kit.auth(Kit.device(),audio) != 0 { break }
+            let _ = Kit.spin(0.25)
+        }
+    }
+    if Kit.auth(Kit.device(),audio) != 3 { return 20 }
+    let qs = [0u64;1]
+    if Kit.new_input(Kit.format(),Kit.callback(),0,0,0,0,mut qs) != 0 { return 21 }
+    let q = qs[0]
+    defer { let _ = Kit.close(q,true) }
+    for i in 0..3 {
+        let b = [0u64;1]
+        if Kit.allocate(q,3200,mut b) != 0 || Kit.enqueue(q,b[0],0,0) != 0 { return 22 }
+    }
+    if Kit.start(q,0) != 0 { return 23 }
+    let _ = Kit.nap(1)
+    if Kit.stop(q,true) != 0 { return 24 }
+    let frames = Kit.frames()
+    let _ = Kit.log(1,"frames=${frames}\n")
+    if frames == 0 { return 25 }
+    0
+}
+
+pub fn main() -> u8 { run_lab() }
+@export("run_lab") pub fn run_lab() -> u8 {
+    provide { Kit } {
+        let pool = Kit.push()
+        defer { Kit.pop(pool) }
+        let app = Kit.shared(Kit.app())
+        let _ = Kit.policy(app,1)
+        Kit.launch(app)
+        let bar = Kit.system(Kit.bar())
+        let item = Kit.item(bar,-1.0)
+        defer { Kit.remove(bar,item) }
+        let text = Kit.string(Kit.strclass(),c"Aura Lab")
+        Kit.title(Kit.button(item),text)
+        let args = provide { std.sys.Host } { std.os.args() }
+        if args.len() > 0 && args[0] == "idle" {
+            let _ = Kit.spin(10.0)
+            return 0
+        }
+        if args.len() > 0 && args[0] == "mic" { return microphone() }
+        let pb = Kit.private_board(Kit.board())
+        let mime = Kit.string(Kit.strclass(),c"public.utf8-plain-text")
+        let _ = Kit.clear(pb)
+        let ok = Kit.write(pb,text,mime)
+        let value = Kit.read(pb,mime)
+        let match_text = ok && value != 0 && Kit.equal(Obj {raw:value},text)
+        Kit.dispose(pb)
+        if !match_text { return 2 }
+        let _ = Kit.log(1,"status and private clipboard OK\n")
+        let sys = Kit.ax()
+        let out = [0u64;1]
+        let result = Kit.attr(sys,Kit.string(Kit.strclass(),c"AXFocusedApplication"),mut out)
+        Kit.release(sys)
+        if result == 0 { Kit.release(out[0]); let _ = Kit.log(1,"AX focused app OK\n") }
+        else if !Kit.trusted() { let _ = Kit.log(1,"AX not trusted\n") }
+        else { let _ = Kit.log(1,"AX error=${result}\n") }
+        let token = [0u64;1]
+        let spec = [0x6b657962u32,5u32]
+        if Kit.install(Kit.target(),Kit.hotkey(),1,spec,0,mut token) != 0 { return 6 }
+        defer { let _ = Kit.uninstall(token[0]) }
+        let event = [0u64;1]
+        if Kit.create(0,spec[0],spec[1],0.0,0,mut event) != 0 { return 7 }
+        let sent = Kit.send(event[0],Kit.target())
+        Kit.release_event(event[0])
+        if sent != 1729 { return 8 }
+        let _ = Kit.log(1,"synthetic Carbon callback OK\n")
+        let own = Kit.ax_app(Kit.pid())
+        let role = [0u64;1]
+        let status = Kit.attr(own,Kit.string(Kit.strclass(),c"AXRole"),mut role)
+        Kit.release(own)
+        if status == 0 {
+            let correct = Kit.equal(Obj {raw:role[0]},Kit.string(Kit.strclass(),c"AXApplication"))
+            Kit.release(role[0])
+            if !correct { return 9 }
+            let _ = Kit.log(1,"AX self role OK\n")
+        } else { let _ = Kit.log(1,"AX self error=${status}\n") }
+        let key = [0u64;1]
+        if Kit.register(111,6912,Pair {a:1096110657,b:1},Kit.target(),0,mut key) != 0 { return 4 }
+        if Kit.unregister(key[0]) != 0 { return 5 }
+        let _ = Kit.log(1,"Carbon global hotkey registered and removed\n")
+        let _ = Kit.spin(0.35)
+        0
+    }
+}

@@ -1,0 +1,29 @@
+namespace labpkg
+pub fn main() -> u8 {
+    let ring = audio.Ring.new(8)
+    let pcm = [0.25f32,0.5f32]
+    let dst = [0.0f32;2]
+    if ring.push_bounded(pcm) != 2 || ring.drain_into(mut dst) != 2 || dst[1] != 0.5f32 { return 1 }
+    let endpoint = audio.LiveVadEndpoint.new(0.6f32,0.3f32,20)
+    if endpoint.step(0.8f32) != 1 { return 3 }
+    for i in 0..10 { let _ = endpoint.step(0.1f32) }
+    if !endpoint.tail_settled(200) { return 4 }
+    let bytes = provide { std.sys.Host } {
+        try { std.sys.Fs.read("../.aurascribe/benchmarks/memory/fixture.wav")? } catch { std.sys.IoError { .. } => [] }
+    }
+    let wav = try { audio.decode_wav_mono(bytes.view_of())? } catch { audio.Error { .. } => { return 5 } }
+    let fifo = audio.Ring.new(512)
+    let scratch = [0.0f32;320]
+    let at = 0u64
+    while at < wav.samples.len() {
+        let n = if at+320 > wav.samples.len() { wav.samples.len()-at } else { 320u64 }
+        if fifo.push_bounded(wav.samples.view_of()[at..at+n]) != n || fifo.drain_into(mut scratch) != n { return 6 }
+        for j in 0..n { if scratch[j] != wav.samples[at+j] { return 7 } }
+        at += n
+    }
+    if at != 106000 { return 8 }
+    provide { ui.WindowHost } {
+        if ui.WindowHost.capabilities() == 0 { return 2 }
+    }
+    0
+}

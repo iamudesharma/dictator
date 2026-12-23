@@ -1,0 +1,21 @@
+{
+  "launch": {
+    "ready": true,
+    "models": [
+      "tiny.en",
+      "parakeet_v3",
+      "moonshine"
+    ],
+    "mic": false,
+    "ax": 0,
+    "pid": 29833,
+    "visible": true
+  },
+  "oneSecondInput": {
+    "rate": 16000,
+    "passed": true,
+    "permission": true,
+    "pid": 29833,
+    "frames": 15823
+  }
+}

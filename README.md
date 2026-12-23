@@ -15,6 +15,18 @@ Speech recognition runs on your Mac. Download the selected model once; ordinary 
 
 Implemented controls and compiled native paths do not establish live hardware acceptance for every feature. See the [implementation checklist](docs/implementation-checklist.md).
 
+### Try dictation in your editor
+
+Choose **Test dictation…** from the menu bar to check microphone access, Accessibility, and the selected model. Click a field in TextEdit or a browser and dictate with your configured shortcut. Return to the guide to confirm the words appeared.
+
+English dictation formats spoken quantities and explicit symbol names locally. For example, “twenty five percent” becomes **25%**, “zero zero five nine” becomes **0059**, and “at symbol” becomes **@**. In live typing, an unfinished numeric phrase waits for more words or shortcut release. Turn off **English numbers and symbols** under **Settings → Output** or use the raw dictation shortcut to keep the recognizer’s wording.
+
+If focus changes or the original field cannot be verified, the indicator shows **Text ready**. Focus the intended field and choose **Paste last dictation** from the menu bar or use its configured shortcut within five minutes. The recovery buffer is held in memory. Optional history has its own retention behavior.
+
+## Native Blood preview
+
+[AuraScribe Native 0.3.4](https://github.com/iamudesharma/dictator/releases/tag/native-v0.3.4) is a separate Apple silicon menu bar app for macOS 15.5+. See [setup and permissions](aurascribe_native/INSTALL.md), [the Native implementation](aurascribe_native/README.md), [the Blood + Swift prototype](aurascribe_blood/README.md) and [the feasibility study](blood_lab/README.md). The Flutter release remains available.
+
 ## Speech models
 
 | Backend | Model/download information | Recognition and hardware |

@@ -1,0 +1,60 @@
+namespace aura
+
+@export("aura_import_dialog")
+pub fn import_dialog() -> u32 {
+    provide { Kit } {
+        let check = Kit.check(Kit.button(),ns("Also merge up to 100 saved dictations"),Kit.shared(Kit.app()),0)
+        Kit.frame(check,rect(0.0,0.0,340.0,28.0))
+        let result = dialog(ns("Copy settings from AuraScribe?").raw,
+            ns("Replaces matching Blood dictation preferences, vocabulary, personal commands and output profiles. Leaves Flutter, its shortcuts and credentials unchanged.").raw,
+            check.raw,"Copy|Cancel")
+        if result != 1000 { return 0 }
+        if Kit.checked(check) == 1 { return 2 }
+        1
+    }
+}
+
+@export("aura_credentials")
+pub fn credentials(host: u64) {
+    provide { Kit } {
+        let entry = Kit.auto(Kit.init(Kit.alloc(Kit.secure()),rect(0.0,0.0,360.0,28.0)))
+        if dialog(ns("Hugging Face access").raw,
+            ns("Save a read token in the Blood app’s Keychain for gated Gemma downloads. Leave blank to remove it.").raw,
+            entry.raw,"Save|Cancel") == 1000 {
+            Kit.token(Obj {raw:host},Kit.contents(entry))
+        }
+    }
+}
+
+@export("aura_mark")
+pub fn mark(view: u64, width: f64, height: f64) -> bool {
+    provide { Kit } {
+        let canvas = Obj {raw:view}
+        let root = pane(if width < 370.0 { 370.0 } else { width },height+44.0)
+        Kit.frame(canvas,rect(0.0,44.0,width,height))
+        Kit.add(root,canvas)
+        let undo = Kit.push(Kit.button(),ns("Undo"),canvas,Kit.selector(c"undoLine"))
+        Kit.frame(undo,rect(0.0,2.0,144.0,34.0))
+        Kit.add(root,undo)
+        let tools = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),rect(150.0,3.0,200.0,31.0)))
+        for name in ["Pen  P","Arrow  A","Box  B","Text  T","Redact  R","Crop  C"] { Kit.option(tools,ns(name)) }
+        Kit.target(tools,canvas)
+        Kit.action(tools,Kit.selector(c"selectTool:"))
+        Kit.add(root,tools)
+        dialog(ns("Mark up capture").raw,ns("Drag to draw. Redaction and crop affect the export only. Originals and earlier copies remain unchanged.").raw,root.raw,"Apply|Skip") == 1000
+    }
+}
+
+@export("aura_preference")
+pub fn preference(host: u64, key: [u8], value: u64) {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        let name = std.text.from_utf8_lossy(key)
+        let data = Obj {raw:value}
+        if name == "login" { Kit.login(app,data); return }
+        Kit.save(Kit.defaults(Kit.preferences()),data,ns(name))
+        if name == "binding" { Kit.invoke(app,ns("registerKeys")) }
+        if name == "idle" { Kit.invoke(app,ns("releaseWorker")) }
+        if name == "preload" && Kit.flag(app,ns("preload")) { Kit.invoke(app,ns("preloadWorker")) }
+    }
+}

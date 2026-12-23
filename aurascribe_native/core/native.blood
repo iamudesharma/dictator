@@ -1,0 +1,151 @@
+namespace aura
+
+// The host reads NSEvent flags, but gesture interpretation stays in Blood.
+@export("aura_key_event")
+pub fn key_event(binding: [u8], key: u32, down: bool, repeats: u32) -> u32 {
+    let name = std.text.from_utf8_lossy(binding)
+    if name == "Disabled" { return 0 }
+    if name.ends_with("Control taps") {
+        if down || (key != 59 && key != 62) { return 0 }
+        let need = if name.starts_with("2") { 2u32 } else { 3u32 }
+        return if repeats >= need { 3 } else { 0 }
+    }
+    if modifier(binding) != key { return 0 }
+    if down { 1 } else if name.starts_with("Hold") { 2 } else { 0 }
+}
+
+@export("aura_warm_expire")
+pub fn warm_expire(active: u64, scheduled: u64, leased: bool, pressure: bool) -> bool {
+    !leased && (pressure || active == scheduled)
+}
+
+@export("aura_route")
+pub fn route(id: [u8], delivery: u32, lifetime: u32, isolated: bool) -> u32 {
+    if delivery == 2 || delivery == 1 {
+        return if std.text.from_utf8_lossy(id) == "nemotron" { 6 } else { 7 }
+    }
+    decode_route(id,lifetime > 0,isolated)
+}
+
+@export("aura_newest")
+pub fn newest(active: u64, result: u64, cancelled: bool) -> bool {
+    active == result && !cancelled
+}
+
+test "release, repeated Control and disabled gestures" {
+    assert key_event("Hold Option",58,false,0) == 2
+    assert key_event("Toggle Option",58,false,0) == 0
+    assert key_event("Disabled",58,true,0) == 0
+    assert key_event("2 Control taps",62,false,2) == 3
+    assert key_event("3 Control taps",59,false,2) == 0
+}
+
+test "stale completions, memory pressure and retained workers" {
+    assert !newest(3,2,false) && !newest(3,3,true)
+    assert !warm_expire(2,1,false,false)
+    assert !warm_expire(2,2,true,true)
+    assert warm_expire(2,2,false,false)
+    assert route("moonshine",0,60,false) == 5
+    assert route("moonshine",2,60,false) == 7
+    assert route("nemotron",1,0,false) == 6
+    assert route("moonshine",0,60,true) == 2
+}
+
+@export("aura_direct")
+pub fn direct(id: [u8], language: [u8], hints: [u8]) -> u32 {
+    let key = std.text.from_utf8_lossy(id)
+    if key == "moonshine" { return 1 }
+    if hints.len() == 0 && std.text.from_utf8_lossy(language) == "en" &&
+        (key == "parakeet_v3" || key == "tiny.en") { return 2 }
+    0
+}
+
+test "use general decoder for customized GGUF parameters" {
+    assert direct("parakeet_v3","en","") == 2
+    assert direct("parakeet_v3","en","Aura") == 0
+    assert direct("tiny.en","en","") == 2
+    assert direct("parakeet_v3","hi","") == 0
+}
+
+@export("aura_without")
+pub fn without(rows: u64, index: u64) -> u64 {
+    provide { Kit } { excluding(rows,index) }
+}
+
+fn excluding(rows: u64, index: u64) -> u64 needs { Kit } {
+    let all = Obj {raw:rows}
+    let keep = items()
+    for i in 0..count_of(all) {
+        if i != index { Kit.collect(keep,Kit.at(all,i)) }
+    }
+    keep.raw
+}
+
+fn history_entry(host: Obj, remove: bool) needs { Kit } {
+    let all = Obj {raw:Kit.history(host)}
+    let search = string_of(Kit.lower(Kit.read(host,ns("query"))))
+    let options = items()
+    let indices: Vec<u64> = []
+    for i in 0..count_of(all) {
+        let row = Kit.at(all,i)
+        let text = field(row,"text")
+        let raw = field(row,"raw")
+        if search == "" || std.text.contains(string_of(Kit.lower(ns(text))),search) || std.text.contains(string_of(Kit.lower(ns(raw))),search) {
+            let date = field(row,"date")
+            let end = chunk_end(std.bytes.of_str(text),0,60)
+            let preview = text[0..end]
+            Kit.collect(options,ns("${i+1} · ${date} · ${preview}"))
+            indices.push(i)
+        }
+    }
+    if indices.len() == 0 { Kit.notice(host,ns("No matching dictations.")); return }
+    let list = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),rect(0.0,0.0,435.0,32.0)))
+    Kit.options(list,options)
+    let buttons = if remove { "Cancel|Delete" } else { "Cancel|Copy" }
+    if dialog(ns("Choose a dictation").raw,ns("").raw,list.raw,buttons) != 1001 { return }
+    let selected = Kit.index(list)
+    if selected < 0 || Kit.flag(host,ns("busy")) { return }
+    let index = indices[selected.to_u64()]
+    if remove {
+        Kit.saveHistory(host,Obj {raw:excluding(all.raw,index)})
+        Kit.showPage(host,4)
+    } else {
+        let row = Kit.at(all,index)
+        let original = field(row,"raw")
+        let output = field(row,"text")
+        if original == "" || original == output { Kit.copyEntry(host,ns(output)); return }
+        let choice = dialog(ns("Choose a version").raw,ns("Processed\n${output}\n\nOriginal\n${original}").raw,0,"Copy processed|Copy original|Cancel")
+        if choice == 1000 || choice == 1001 { Kit.copyEntry(host,ns(if choice == 1001 { original } else { output })) }
+    }
+}
+
+// Ask the ChatGPT renderer for an accessibility tree before capturing a field.
+// Never substitute a window or a generic group for an editor.
+@export("aura_chat_editor")
+pub fn chat_editor(bundle: [u8]) -> bool {
+    let id = std.text.from_utf8_lossy(bundle)
+    id == "com.openai.codex" || id == "com.openai.chat"
+}
+
+@export("aura_pin_retry")
+pub fn pin_retry(same_window: bool, interrupted: bool, age_ms: u64) -> bool {
+    same_window && !interrupted && age_ms <= 2500
+}
+
+@export("aura_early_load")
+pub fn early_load(id: [u8], language: [u8], hints: [u8], live: bool) -> bool {
+    !live && std.text.from_utf8_lossy(id) == "parakeet_v3" && direct(id,language,hints) == 2
+}
+
+test "guard delayed ChatGPT focus and preserve customized decoding" {
+    assert chat_editor("com.openai.codex")
+    assert !chat_editor("com.openai.codex.example")
+    assert pin_retry(true,false,400)
+    assert !pin_retry(false,false,100)
+    assert !pin_retry(true,true,100)
+    assert !pin_retry(true,false,2501)
+    assert early_load("parakeet_v3","en","",false)
+    assert !early_load("parakeet_v3","en","Aura",false)
+    assert !early_load("parakeet_v3","en","",true)
+    assert !early_load("moonshine","en","",false)
+}

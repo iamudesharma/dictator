@@ -1,0 +1,14 @@
+namespace blocks
+priv extern service Blocks {
+    @objc_block("repeatable") fn make(f: u64 -> u64) -> objc.ObjcBlock<fn(u64) -> u64>
+    fn invoke(block: objc.BlockView<fn(u64) -> u64>) -> u64 = "lab_call"
+}
+pub fn main() -> u8 {
+    provide { Blocks, objc.BlockSys, objc.DarwinBlockRuntime } {
+        let n = 2u64
+        let b = Blocks.make { x => x+n }
+        let answer = objc.with_block_view(b) { view => Blocks.invoke(view) }
+        objc.block_release(move b)
+        if answer == 42 { 0 } else { 1 }
+    }
+}

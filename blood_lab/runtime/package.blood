@@ -1,0 +1,4 @@
+Package {
+ name: "runtime"
+ ffi: Ffi { symbols: ["objc_*","class_addMethod","lab_choose","sel_registerName","objc_msgSend","RunCurrentEventLoop"], macos: Link { frameworks: ["AppKit","Carbon"], libs: ["objc"] } }
+}

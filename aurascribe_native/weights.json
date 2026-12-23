@@ -1,0 +1,207 @@
+{
+  "tiny.en": [
+    {
+      "id": "tiny.en",
+      "name": "Whisper tiny.en",
+      "architecture": "whisper",
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "filename": "ggml-tiny.en.bin",
+      "bytes": 77704715,
+      "sha256": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
+      "localName": "ggml-tiny.en.bin"
+    }
+  ],
+  "tiny": [
+    {
+      "id": "tiny",
+      "name": "Whisper tiny",
+      "architecture": "whisper",
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "filename": "ggml-tiny.bin",
+      "bytes": 77691713,
+      "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
+      "localName": "ggml-tiny.bin"
+    }
+  ],
+  "base": [
+    {
+      "id": "base",
+      "name": "Whisper base",
+      "architecture": "whisper",
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "filename": "ggml-base.bin",
+      "bytes": 147951465,
+      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+      "localName": "ggml-base.bin"
+    }
+  ],
+  "small": [
+    {
+      "id": "small",
+      "name": "Whisper small",
+      "architecture": "whisper",
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "filename": "ggml-small.bin",
+      "bytes": 487601967,
+      "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+      "localName": "ggml-small.bin"
+    }
+  ],
+  "moonshine": [
+    {
+      "id": "moonshine",
+      "name": "Moonshine Tiny INT8",
+      "architecture": "moonshine_tiny_int8",
+      "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+      "revision": "bf2b762c076d8ea61e2af0b3851c9564fb77552e",
+      "filename": "preprocess.onnx",
+      "bytes": 6800738,
+      "sha256": "f33addce61a143460fe753b5ee5b7db255e5140b5b779c065b94f6c83ff0bf4e",
+      "localName": "preprocess.onnx"
+    },
+    {
+      "id": "moonshine",
+      "name": "Moonshine Tiny INT8",
+      "architecture": "moonshine_tiny_int8",
+      "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+      "revision": "bf2b762c076d8ea61e2af0b3851c9564fb77552e",
+      "filename": "encode.int8.onnx",
+      "bytes": 18249187,
+      "sha256": "8774dfba578de027ec6595c2c654a0836434489bc963a0db124a7f181f571acb",
+      "localName": "encode.int8.onnx"
+    },
+    {
+      "id": "moonshine",
+      "name": "Moonshine Tiny INT8",
+      "architecture": "moonshine_tiny_int8",
+      "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+      "revision": "bf2b762c076d8ea61e2af0b3851c9564fb77552e",
+      "filename": "uncached_decode.int8.onnx",
+      "bytes": 53216096,
+      "sha256": "216737000dd5881a17aa043f6bbd286add33e4c3b0ae257153e2ec15438bdc41",
+      "localName": "uncached_decode.int8.onnx"
+    },
+    {
+      "id": "moonshine",
+      "name": "Moonshine Tiny INT8",
+      "architecture": "moonshine_tiny_int8",
+      "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+      "revision": "bf2b762c076d8ea61e2af0b3851c9564fb77552e",
+      "filename": "cached_decode.int8.onnx",
+      "bytes": 45264830,
+      "sha256": "2aff28bba6a03d8dcf5c9feac45462629bae37317442299f28115ad09da773f6",
+      "localName": "cached_decode.int8.onnx"
+    },
+    {
+      "id": "moonshine",
+      "name": "Moonshine Tiny INT8",
+      "architecture": "moonshine_tiny_int8",
+      "repo": "csukuangfj/sherpa-onnx-moonshine-tiny-en-int8",
+      "revision": "bf2b762c076d8ea61e2af0b3851c9564fb77552e",
+      "filename": "tokens.txt",
+      "bytes": 436688,
+      "sha256": "1165c2aeb9f72f457a83be2d459a09054f27490acd9b41bd43794dfd25e296ea",
+      "localName": "tokens.txt"
+    }
+  ],
+  "nemotron": [
+    {
+      "id": "nemotron",
+      "name": "Nemotron 3.5",
+      "architecture": "nemotron_3.5_0.6b_int8",
+      "repo": "csukuangfj/sherpa-onnx-nemotron-speech-streaming-en-0.6b-int8-2026-01-14",
+      "revision": "f13b0c6a48186fdd9fdd8d203b9527b0b709b09f",
+      "filename": "encoder.int8.onnx",
+      "bytes": 652916830,
+      "sha256": "2f6ae81fe4ccd69ef04cdf048ecd49628e2d3148a6195e152a91b4d2497952dc",
+      "localName": "encoder.int8.onnx"
+    },
+    {
+      "id": "nemotron",
+      "name": "Nemotron 3.5",
+      "architecture": "nemotron_3.5_0.6b_int8",
+      "repo": "csukuangfj/sherpa-onnx-nemotron-speech-streaming-en-0.6b-int8-2026-01-14",
+      "revision": "f13b0c6a48186fdd9fdd8d203b9527b0b709b09f",
+      "filename": "decoder.int8.onnx",
+      "bytes": 7257753,
+      "sha256": "1fb1795cb46e7d0e99b2e096eae83f7e324294e895975a1a894b0384cbbe37f6",
+      "localName": "decoder.int8.onnx"
+    },
+    {
+      "id": "nemotron",
+      "name": "Nemotron 3.5",
+      "architecture": "nemotron_3.5_0.6b_int8",
+      "repo": "csukuangfj/sherpa-onnx-nemotron-speech-streaming-en-0.6b-int8-2026-01-14",
+      "revision": "f13b0c6a48186fdd9fdd8d203b9527b0b709b09f",
+      "filename": "joiner.int8.onnx",
+      "bytes": 1735862,
+      "sha256": "a3f41dccc0f67f37e4210051d1c39a29d473c841cfc32fe574135bac890db91d",
+      "localName": "joiner.int8.onnx"
+    },
+    {
+      "id": "nemotron",
+      "name": "Nemotron 3.5",
+      "architecture": "nemotron_3.5_0.6b_int8",
+      "repo": "csukuangfj/sherpa-onnx-nemotron-speech-streaming-en-0.6b-int8-2026-01-14",
+      "revision": "f13b0c6a48186fdd9fdd8d203b9527b0b709b09f",
+      "filename": "tokens.txt",
+      "bytes": 8952,
+      "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff",
+      "localName": "tokens.txt"
+    }
+  ],
+  "gemma": [
+    {
+      "id": "gemma",
+      "name": "Gemma 4 E2B",
+      "architecture": "gemma_4_e2b",
+      "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+      "revision": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+      "filename": "gemma-4-E2B-it.litertlm",
+      "bytes": 2481831936,
+      "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+      "localName": "gemma-4-E2B-it.litertlm"
+    }
+  ],
+  "grammar": [
+    {
+      "id": "grammar",
+      "name": "Gemma grammar",
+      "architecture": "grammar",
+      "repo": "litert-community/gemma-3-270m-it",
+      "revision": "9d2093270fb5aa49a986b49b5779d763dde7b630",
+      "filename": "gemma3-270m-it-q8.litertlm",
+      "bytes": 304005120,
+      "sha256": "757e9119fa5bd667a2774fb470ac4afcd3190a21c677f8e69a5d6bc908abdd63",
+      "localName": "gemma3-270m-it-q8.litertlm"
+    }
+  ],
+  "speakers": [
+    {
+      "id": "speakers",
+      "name": "Speaker analysis",
+      "architecture": "diarization",
+      "repo": "csukuangfj/sherpa-onnx-pyannote-segmentation-3-0",
+      "revision": "9403a6902bb58e3d5ae8c7e77c3422de279db2e0",
+      "filename": "model.int8.onnx",
+      "bytes": 1540506,
+      "sha256": "d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d",
+      "localName": "segmentation.int8.onnx"
+    },
+    {
+      "id": "speakers",
+      "name": "Speaker analysis",
+      "architecture": "diarization",
+      "repo": "csukuangfj/speaker-embedding-models",
+      "revision": "0743f301363dec56491a490f6d6cbc9d67f9a3bf",
+      "filename": "nemo_en_titanet_small.onnx",
+      "bytes": 40257283,
+      "sha256": "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e",
+      "localName": "titanet-small.onnx"
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+namespace aura
+
+// The application prepares the entire ordered plan before starting a worker.
+// A failed validation never leaves a partially applied pipeline.
+struct Plan { steps: Vec<str>, error: str }
+
+fn invalid(line: u64, reason: str) -> Plan {
+    Plan {steps: [],error: "Line ${line} · ${reason}"}
+}
+
+fn profiles(source: str, bundle: str) -> Plan {
+    let general: Vec<str> = []
+    let local: Vec<str> = []
+    let skip = false
+    let line = 0u64
+    let counts: Map<str,u64> = Map.new()
+    for raw in source.split("\n") {
+        line += 1
+        if raw.trim() == "" { continue }
+        let fields = raw.split("|")
+        if fields.len() != 2 { return invalid(line,"Use application | step") }
+        let app = fields[0].trim()
+        let exclusive = app.starts_with("!")
+        if exclusive { app = app[1..app.len()].trim() }
+        if app == "" || (exclusive && app == "*") { return invalid(line,"Invalid application") }
+        let count = counts.get_cloned(app) ?? 0
+        if count >= 20 { return invalid(line,"Maximum of 20 steps per application") }
+        counts.insert(app.clone(),count+1)
+        let step = fields[1].trim()
+        let valid = step == "grammar" || step == "script" || step == "original" || step == "cleanup" || step == "lowercase" || step == "uppercase"
+            || step.starts_with("translate ") || step.starts_with("instruction ")
+        if step.starts_with("replacements ") {
+            for rule in step[13..step.len()].clone().split("\\n") {
+                let pair = rule.split("=")
+                if pair.len() != 2 || pair[0].trim() == "" || pair[1].trim() == "" { return invalid(line,"Use replacements old=new") }
+            }
+        } else if !valid { return invalid(line,"Unknown step or missing argument") }
+        if app == "*" { general.push(step.clone()) }
+        else if app == bundle {
+            if exclusive { skip = true }
+            local.push(step.clone())
+        }
+    }
+    if skip { general.clear() }
+    for item in local { general.push(item.clone()) }
+    Plan {steps:move general,error:""}
+}
+
+fn rewrite_step(step: str) -> bool {
+    step == "grammar" || step.starts_with("translate ") || step.starts_with("instruction ")
+}
+
+fn local_step(step: str) -> bool {
+    if step == "format" || step == "uppercase" || step == "lowercase" || step == "vocabulary" { return true }
+    if !step.starts_with("replacements ") || step.split("\n").len() != 1 { return false }
+    profiles("* | ${step}","").error == ""
+}
+
+test "local commands only accept supported transforms" {
+    assert local_step("uppercase") && local_step("replacements aura=AuraScribe")
+    assert !local_step("instruction rewrite") && !local_step("replacements a=")
+}
+
+fn personal(source: str) -> Plan {
+    let names: Vec<str> = []
+    let line = 0u64
+    for raw in source.split("\n") {
+        line += 1
+        if raw.trim() == "" { continue }
+        let fields = raw.split("=>")
+        if fields.len() != 2 || fields[0].trim() == "" || fields[1].trim() == "" {
+            return invalid(line,"Use name => instruction")
+        }
+        let name = fields[0].trim()
+        for known in names {
+            if known == name { return invalid(line,"Duplicate command name") }
+        }
+        names.push(name.clone())
+    }
+    Plan {steps:move names,error:""}
+}
+
+fn plan(source: str, bundle: str, raw: bool, grammar: bool, numbers: bool) -> str {
+    if raw { return "original" }
+    let config = profiles(source,bundle)
+    if config.error != "" { return "error ${config.error}" }
+    let steps: Vec<str> = []
+    if grammar { steps.push("grammar") }
+    if numbers { steps.push("format") }
+    steps.push("vocabulary")
+    for step in config.steps { steps.push(step.clone()) }
+    std.text.join(steps,"\n")
+}
+
+@export("aura_plan")
+pub fn build_plan(source: [u8], bundle: [u8], raw: bool, grammar: bool, numbers: bool, mut dst: [u8]) -> u64 {
+    write_text(plan(std.text.from_utf8_lossy(source),std.text.from_utf8_lossy(bundle),raw,grammar,numbers),mut dst)
+}
+@export("aura_validate")
+pub fn validate(source: [u8], commands: bool, mut dst: [u8]) -> u64 {
+    let value = std.text.from_utf8_lossy(source)
+    let config = if commands { personal(value) } else { profiles(value,"") }
+    if config.error != "" { return write_text(config.error,mut dst) }
+    for line in value.split("\n") {
+        if line.trim() == "" { continue }
+        let fields = line.split(if commands { "=>" } else { "|" })
+        if fields.len() == 2 {
+            let action = fields[1].trim()
+            if commands && !local_step(action) && !rewrite_step(action) { return write_text("Choose a supported command from Labs.",mut dst) }
+        }
+    }
+    write_text("OK",mut dst)
+}
+
+// The native host provides Unicode case mapping and model calls as effects.
+@export("aura_effect")
+pub fn effect(input: [u8]) -> u32 {
+    let op = std.text.from_utf8_lossy(input)
+    if op.starts_with("translate ") { return 2 }
+    if op.starts_with("instruction ") { return 4 }
+    if op.starts_with("replacements ") { return 9 }
+    match op {
+        "cleanup" => 1
+        "grammar" => 3
+        "lowercase" => 5
+        "uppercase" => 6
+        "format" => 7
+        "vocabulary" => 8
+        "original" => 0
+        "script" => 11
+        _ => 10
+    }
+}
+
+@export("aura_pause")
+pub fn pause(enabled: bool, choice: [u8]) -> u64 {
+    if !enabled { return 0 }
+    match std.text.from_utf8_lossy(choice) {
+        "0.8 seconds" => 800
+        "1.2 seconds" => 1200
+        "1.5 seconds" => 1500
+        "3 seconds" => 3000
+        "5 seconds" => 5000
+        _ => 1800
+    }
+}
+
+@export("aura_destination")
+pub fn destination(dictation: bool, local: bool, current: bool) -> u32 {
+    if !current { return 0 }
+    if !dictation { return 1 }
+    if local { return 2 }
+    3
+}
+
+test "per-app transformations are ordered, overridable and bypassed by raw dictation" {
+    let rules = "app|uppercase\n*|cleanup\nother|instruction Rewrite\napp|translate Hindi"
+    assert plan(rules,"app",false,false,false) == "vocabulary\ncleanup\nuppercase\ntranslate Hindi"
+    assert plan("*|cleanup\n!app|lowercase","app",false,true,true) == "grammar\nformat\nvocabulary\nlowercase"
+    assert plan("malformed","app",true,true,true) == "original"
+    assert plan("app|translate","app",false,false,false).starts_with("error ")
+    assert plan("app|replacements a=b","app",false,false,false) == "vocabulary\nreplacements a=b"
+}
+test "commands and delivery reject duplicates and stale completion" {
+    assert personal("a=>foo\na=>bar").error != ""
+    assert personal("a => foo\nb => bar").steps.len() == 2
+    assert destination(true,false,false) == 0
+    assert destination(true,true,true) == 2
+    assert destination(true,false,true) == 3
+    assert pause(true,"0.8 seconds") == 800 && pause(false,"3 seconds") == 0
+}
+
+// Strings crossing this call are non-owning NSStrings in the caller's pool.
+// Only an explicit optional grammar step may fall back to its input.
+@export("aura_apply")
+pub fn apply(host: u64, input: u64, steps: [u8]) -> u64 {
+    provide { Kit } {
+        let text = Obj {raw:input}
+        for step in std.text.from_utf8_lossy(steps).split("\n") {
+            let kind = effect(step)
+            let arg = match kind {
+                2 => step[10..step.len()].clone()
+                4 | 9 => step[12..step.len()].trim()
+                _ => ""
+            }
+            let next = match kind {
+                0 => text
+                5 => Kit.lower(text)
+                6 => Kit.upper(text)
+                10 => Obj {raw:0}
+                _ => Obj {raw:Kit.stage(Obj {raw:host},kind,text,ns(std.text.replace(arg,"\\n","\n")))}
+            }
+            if next.raw == 0 || Kit.length(next) == 0 {
+                if kind != 3 { return 0 }
+            } else { text = next }
+        }
+        text.raw
+    }
+}
+
+// Match website rules only against the host reported by the focused AX web area.
+// The full URL is never stored in the session, settings or history.
+@export("aura_site_profiles")
+pub fn site_profiles(source: [u8], domain: [u8], bundle: [u8], mut dst: [u8]) -> u64 {
+    let host = std.text.lower(std.text.from_utf8_lossy(domain))
+    let app = std.text.from_utf8_lossy(bundle)
+    let rows: Vec<str> = []
+    for line in std.text.from_utf8_lossy(source).split("\n") {
+        let fields = line.split("|")
+        if fields.len() == 2 {
+            let name = std.text.lower(fields[0].trim())
+            if name.starts_with("site:") || name.starts_with("!site:") {
+                let exclusive = name.starts_with("!")
+                let site = name[if exclusive { 6 } else { 5 }..name.len()].trim()
+                if site != "" && host == site && app != "" {
+                    let prefix = if exclusive { "!" } else { "" }
+                    rows.push("${prefix}${app} | ${fields[1].trim()}")
+                }
+                continue
+            }
+        }
+        rows.push(line.clone())
+    }
+    write_text(std.text.join(rows,"\n"),mut dst)
+}
+
+test "site steps are opt in and use exact domain equality" {
+    let dst = [0u8;128]
+    let rules = "* | cleanup\n!site:EXAMPLE.org | lowercase"
+    let n = site_profiles(rules,"example.org","browser",mut dst)
+    assert plan(std.text.from_utf8_lossy(dst[0..n]),"browser",false,false,false) == "vocabulary\nlowercase"
+    assert site_profiles(rules,"example.org.invalid","browser",mut dst) == 11
+    assert site_profiles(rules,"","browser",mut dst) == 11
+}

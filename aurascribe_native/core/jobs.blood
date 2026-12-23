@@ -1,0 +1,153 @@
+namespace aura
+
+@export("aura_retire")
+pub fn retire(choice: [u8], age: u64) -> bool {
+    let days = match std.text.from_utf8_lossy(choice) {
+        "7 days" => 7u64
+        "30 days" => 30u64
+        "90 days" => 90u64
+        _ => 0u64
+    }
+    days > 0 && age >= days*86400
+}
+
+@export("aura_idle")
+pub fn idle(choice: [u8]) -> u32 {
+    match std.text.from_utf8_lossy(choice) {
+        "1 minute" => 60
+        "5 minutes" => 300
+        "Keep warm" => 86400
+        _ => 0
+    }
+}
+
+@export("aura_update_action")
+pub fn update_action(manual: bool, fetch: bool, install: bool, busy: bool) -> u32 {
+    if manual { return 1 }
+    if !fetch { return 0 }
+    if install && !busy { return 3 }
+    2
+}
+
+@export("aura_meeting")
+pub fn meeting_action(host: u64) -> bool {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        let mic = Kit.flag(app,ns("meetingMic"))
+        let system = Kit.flag(app,ns("system"))
+        if !mic && !system {
+            Kit.notice(app,ns("Choose microphone or system audio first."))
+            return false
+        }
+        let prompt = if !system { "Record microphone?" } else if mic { "Record microphone and Mac audio?" } else { "Record Mac audio only?" }
+        let title = Kit.auto(Kit.init(Kit.alloc(Kit.field()),rect(0.0,0.0,320.0,28.0)))
+        Kit.placeholder(title,ns("Meeting title (optional)"))
+        if dialog(ns(prompt).raw,ns("Get everyone’s consent first. Audio and notes are stored locally. Recording stops after one hour.").raw,title.raw,"Record|Cancel") != 1000 { return false }
+        if Kit.flag(app,ns("busy")) { return false }
+        if system && !Kit.flag(app,ns("screenAllowed")) {
+            Kit.invoke(app,ns("screenPermission"))
+            return false
+        }
+        Kit.nameMeeting(app,Kit.contents(title))
+        true
+    }
+}
+
+test "retention is opt-in and updates require both consent and idle" {
+    assert !retire("Keep all",999999999)
+    assert !retire("7 days",604799)
+    assert retire("7 days",604800)
+    assert update_action(false,true,true,true) == 2
+    assert update_action(false,true,true,false) == 3
+    assert update_action(false,false,true,false) == 0
+    assert idle("Per clip") == 0 && idle("1 minute") == 60
+}
+
+
+@export("aura_toggle_meeting")
+pub fn toggle_meeting(address: u64) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        if Kit.flag(app,ns("meeting")) {
+            Kit.advance(app,4)
+            Kit.status(app,ns("Finalizing meeting"))
+            Kit.invoke(app,ns("stopMeeting"))
+            return
+        }
+        if Kit.flag(app,ns("busy")) || !meeting_action(address) { return }
+        Kit.invoke(app,ns("expireMeetings"))
+        Kit.advance(app,4)
+        Kit.startMeeting(app,Kit.flag(app,ns("meetingMic")),Kit.flag(app,ns("system")),Kit.flag(app,ns("echo")),3600.0)
+    }
+}
+
+@export("aura_device_ready")
+pub fn device_ready(address: u64, meeting: bool) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        Kit.status(app,ns(if meeting { "Recording meeting" } else { "Voice filter active" }))
+        Kit.advance(app,3)
+    }
+}
+
+fn toggle_filter(app: Obj) needs { Kit } {
+    if Kit.flag(app,ns("filtering")) {
+        Kit.invoke(app,ns("stopFilter"))
+        Kit.status(app,ns("Ready"))
+        return
+    }
+    Kit.advance(app,4)
+    if (Kit.flag(app,ns("preview")) || Kit.flag(app,ns("monitor"))) && dialog(ns("Use headphones to prevent feedback during preview.").raw,ns("").raw,0,"Start preview|Cancel") != 1000 {
+        Kit.finish(app,0)
+        return
+    }
+    Kit.invoke(app,ns("startFilter"))
+}
+
+fn start_capture(app: Obj) needs { Kit } {
+    if !Kit.flag(app,ns("screenAllowed")) { Kit.invoke(app,ns("screenPermission")); return }
+    Kit.advance(app,4)
+    Kit.invoke(app,ns("captureText"))
+}
+
+@export("aura_capture_ready")
+pub fn capture_ready(address: u64, file: u64, saved: bool) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        if saved {
+            if Kit.flag(app,ns("busy")) { return }
+            Kit.advance(app,4)
+        }
+        Kit.ocr(app,Obj {raw:file})
+    }
+}
+
+@export("aura_capture_notes")
+pub fn capture_notes(address: u64, file: u64, old: u64, recognized: u64) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        let notes = string_of(Obj {raw:old})
+        let ocr = string_of(Obj {raw:recognized})
+        if notes == "" { notes = ocr.clone() }
+        else if ocr != "" && !std.text.contains(notes,ocr) &&
+            dialog(ns("Add recognized text to saved notes?").raw,ns("").raw,0,"Keep notes|Append text") == 1001 {
+            notes.push("\n\n${ocr}")
+        }
+        Kit.finish(app,0)
+        Kit.annotate(app,Obj {raw:file},ns(notes))
+    }
+}
+
+fn clear_data(app: Obj, models: bool) needs { Kit } {
+    let title = if models { "Move all Blood model downloads and imports to Trash?" } else { "Remove saved Blood dictations?" }
+    let body = if models { "Shared Flutter models will stay in place." } else { "This clears the saved history on this Mac." }
+    let buttons = if models { "Cancel|Move to Trash" } else { "Cancel|Remove" }
+    if dialog(ns(title).raw,ns(body).raw,0,buttons) != 1001 || Kit.flag(app,ns("busy")) { return }
+    if models {
+        if Kit.flag(app,ns("download")) { Kit.notice(app,ns("Finish the download first."));return }
+        Kit.invoke(app,ns("clearModels"))
+    } else {
+        Kit.saveHistory(app,items())
+        Kit.showPage(app,4)
+    }
+}

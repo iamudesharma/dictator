@@ -76,12 +76,13 @@ class AccessibilityService {
 
   /// Insert [text] into the currently focused text field.
   /// Returns true for AX insertion, false for native paste or Unicode input.
-  Future<bool> insertText(String text) async {
+  Future<bool> insertText(String text, {bool explicitPaste = false}) async {
     debugPrint(
       '[AuraScribe][Accessibility] insertText (${text.length} chars) → native',
     );
     try {
       final result = await _channel.invokeMethod<bool>('insertText', {
+        'explicitPaste': explicitPaste,
         'text': text,
         'smartSpacing': smartSpacing,
         'returnToApp': returnToApp,

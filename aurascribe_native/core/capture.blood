@@ -1,0 +1,159 @@
+namespace aura
+
+// Actions travel across the ABI as independent bits. Copy only is private,
+// even when the user normally keeps a history or automatic editor open.
+@export("aura_shot_plan")
+pub fn shot_plan(only: bool, save: bool, copy: bool, card: bool, history: bool, open: [u8]) -> u32 {
+    if only { return 2 }
+    let plan = match std.text.from_utf8_lossy(open) {
+        "Markup" => 8u32
+        "Pin" => 16u32
+        _ => 0u32
+    }
+    if save { plan += 1 }
+    if copy { plan += 2 }
+    if card { plan += 4 }
+    if plan == 0 { plan = 2 }
+    if history { plan += 32 }
+    plan
+}
+
+@export("aura_keep_shot")
+pub fn keep_shot(days: [u8], seconds: u64, position: u64, total: u64) -> bool {
+    let limit = match std.text.from_utf8_lossy(days) {
+        "1 day" => 1u64
+        "3 days" => 3u64
+        "30 days" => 30u64
+        _ => 7u64
+    }
+    position < 500 && total <= 536870912 && seconds < limit * 86400
+}
+
+@export("aura_ocr_action")
+pub fn ocr_action(has_text: bool, unchanged: bool) -> u32 {
+    if !has_text { return 0 }
+    if unchanged { return 1 }
+    2
+}
+
+fn start_shot(app: Obj, key: str) needs { Kit } {
+    if key == "shotPicker" {
+        let choice = dialog(ns("Capture").raw,ns("Press Escape during selection to cancel.").raw,0,"Area|Window|Display|Copy text|Copy only|Cancel")
+        if choice < 1000 || choice > 1004 { return }
+        let options = ["shotArea","shotWindow","shotDisplay","shotOCR","shotOnly"]
+        start_shot(app,options[(choice-1000).to_u64()])
+        return
+    }
+    if key == "shotOCR" && Kit.flag(app,ns("pendingOCR")) {
+        Kit.invoke(app,ns("recoverText"))
+        return
+    }
+    if Kit.flag(app,ns("busy")) { return }
+    if !Kit.flag(app,ns("screenAllowed")) { Kit.invoke(app,ns("screenPermission")); return }
+    Kit.advance(app,4)
+    let host = app
+    match key {
+        "shotArea" | "shotWindow" | "shotDisplay" | "shotOCR" | "shotOnly" => Kit.invoke(host,ns(key))
+        _ => Kit.finish(app,0)
+    }
+}
+
+fn screenshots(s: Screen) needs { Kit } {
+    s.left(455.0,"Capture area…","shotArea")
+    s.right(455.0,"Capture window…","shotWindow")
+    s.left(417.0,"Capture display","shotDisplay")
+    s.right(417.0,"Copy text from area…","shotOCR")
+    s.left(379.0,"Copy area only…","shotOnly")
+    s.right(379.0,"Quick capture menu…","shotPicker")
+    s.section(339.0,"After capture")
+    s.toggle("Save file","shotSave",244.0,304.0)
+    s.toggle("Copy to clipboard","shotCopy",536.0,304.0)
+    s.toggle("Show quick access","shotCard",244.0,271.0)
+    s.choice("shotOpen","None|Markup|Pin",rect(535.0,270.0,270.0,30.0))
+    s.note(239.0,"Copy only always skips history.")
+    s.right(235.0,"Selection and card options…","shotOptions")
+    s.note(205.0,"Format and quality                         Timer                       Quick access corner")
+    s.choice("shotFormat","PNG|JPEG 100%|JPEG 90%|JPEG 75%|JPEG 50%",rect(240.0,171.0,209.0,30.0))
+    s.choice("shotDelay","Off|2 seconds|3 seconds|5 seconds|10 seconds",rect(457.0,171.0,141.0,30.0))
+    s.choice("shotCorner","Bottom left|Bottom right|Top left|Top right",rect(606.0,171.0,199.0,30.0))
+    s.toggle("Scale Retina to 1x","shotScale",244.0,135.0)
+    s.toggle("Include window shadow","shotShadow",536.0,135.0)
+    s.toggle("Keep private history","shotHistory",244.0,99.0)
+    s.choice("shotDays","1 day|3 days|7 days|30 days",rect(535.0,98.0,270.0,30.0))
+    s.left(58.0,"Screenshot history…","shotBrowse")
+    s.right(58.0,"Clear private history…","clearShots")
+    s.left(20.0,"Markup and OCR notes…","captureText")
+    s.right(20.0,"Global shortcuts…","assignShortcut")
+}
+
+fn recordings(s: Screen) needs { Kit } {
+    s.section(457.0,"Record the display under the pointer")
+    s.note(425.0,"Get consent first. Use the menu bar or the same shortcut to stop.")
+    s.left(373.0,if Kit.flag(s.host,ns("movie")) { "Stop recording" } else { "Record screen…" },"movieToggle")
+    s.right(373.0,"Show captures","captureFiles")
+    s.toggle("Include microphone","movieMic",244.0,331.0)
+    s.toggle("Record computer audio","movieAudio",536.0,331.0)
+    s.left(286.0,"Dictation microphone…","microphoneDevice")
+    s.toggle("Scale Retina to 1x","movieScale",536.0,289.0)
+    s.note(252.0,"Resolution limit                            Frame rate               Codec")
+    s.choice("movieSize","Native|2160p|1440p|1080p|720p",rect(241.0,215.0,198.0,30.0))
+    s.choice("movieRate","30 fps|60 fps",rect(451.0,215.0,137.0,30.0))
+    s.choice("movieCodec","H.264|HEVC",rect(602.0,215.0,205.0,30.0))
+    s.section(166.0,"After saving")
+    s.toggle("Copy movie file","movieCopy",244.0,128.0)
+    s.toggle("Show quick access","movieCard",536.0,128.0)
+    s.toggle("Open in QuickTime Player","movieOpen",244.0,87.0)
+    s.toggle("Draw while recording","movieDraw",536.0,87.0)
+    s.note(44.0,"Enable drawing for narrated markup. Switch to pointer mode to interact with apps.")
+}
+
+test "private copy and OCR protect history and concurrent clipboard writes" {
+    assert shot_plan(true,true,true,true,true,"Pin") == 2
+    assert shot_plan(false,true,true,true,true,"Markup") == 47
+    assert shot_plan(false,false,false,false,false,"None") == 2
+    assert ocr_action(false,true) == 0 && ocr_action(true,false) == 2
+    assert ocr_action(true,true) == 1
+    assert keep_shot("3 days",259199,499,536870912)
+    assert !keep_shot("3 days",259200,0,1)
+    assert !keep_shot("30 days",0,500,1)
+    assert !keep_shot("7 days",0,0,536870913)
+}
+
+@export("aura_card")
+pub fn card(view: u64, host: u64, movie: bool, history: bool, saved: bool) {
+    provide { Kit } {
+        let s = Screen {root:Obj {raw:view},host:Obj {raw:host}}
+        let _ = s.button("Copy","copy",rect(7.0,43.0,95.0,32.0))
+        let _ = s.button(if movie { "Edit movie" } else { "Markup" },"edit",rect(103.0,43.0,108.0,32.0))
+        if !movie { let _ = s.button("Pin","pin",rect(212.0,43.0,85.0,32.0)) }
+        let _ = s.button("Share…","share",rect(298.0,43.0,92.0,32.0))
+        let _ = s.button("Save as…","save",rect(7.0,7.0,105.0,32.0))
+        if saved { let _ = s.button(if history { "Remove…" } else { "Trash…" },"delete",rect(113.0,7.0,120.0,32.0)) }
+        let _ = s.button("Dismiss","close",rect(272.0,7.0,118.0,32.0))
+    }
+}
+
+@export("aura_ink_toolbar")
+pub fn ink_toolbar(root: u64, host: u64) {
+    provide { Kit } {
+        let s = Screen {root:Obj {raw:root},host:Obj {raw:host}}
+        let x = 4.0
+        let index = 0i64
+        for item in ["Pen|tool","Arrow|tool","Box|tool","Pointer|pointer","Undo|undo","Clear|clear","Stop|stop"] {
+            let pair = item.split("|")
+            let b = s.button(pair[0],pair[1],rect(x,5.0,72.0,34.0))
+            Kit.tag(b,if index < 3 { index } else { 0 })
+            x += 72.0
+            index += 1
+        }
+    }
+}
+
+fn capture_options(app: Obj) needs { Kit } {
+    let s = Screen {root:pane(430.0,174.0),host:app}
+    s.toggle("Freeze screen for selection","shotFreeze",5.0,139.0)
+    s.toggle("Show coordinates and size","shotCoords",5.0,103.0)
+    s.toggle("Hide desktop icons in still shots","shotHideIcons",5.0,67.0)
+    s.toggle("Dismiss saved cards after 10 s","shotDismiss",5.0,31.0)
+    let _ = dialog(ns("Capture options").raw,ns("Changes apply immediately. Timed shots capture the live screen after selection.").raw,s.root.raw,"Done")
+}

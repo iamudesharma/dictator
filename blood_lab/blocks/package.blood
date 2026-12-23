@@ -1,0 +1,5 @@
+Package {
+ name: "blocks"
+ deps: [Dep { name: "objc", source: .Blood, allow_ffi: true }]
+ ffi: Ffi { symbols: ["_Block_copy","_Block_release","lab_call"], macos: Link { c_sources: ["invoke.m"], frameworks: ["Foundation"] } }
+}

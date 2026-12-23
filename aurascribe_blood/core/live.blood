@@ -1,0 +1,120 @@
+namespace aura
+
+// 0 final only, 1 streaming preview with final transformations, 2 raw live typing.
+@export("aura_stream")
+pub fn stream_mode(id: [u8], enabled: bool, raw: bool) -> u32 {
+    if engine(id) != 2 { return if enabled && !raw { 4 } else { 0 } }
+    if enabled && !raw { return 2 }
+    if std.text.from_utf8_lossy(id) == "nemotron" { return 1 }
+    0
+}
+
+// Byte offsets always point to ASCII spaces or the end of a complete string.
+// Never erase a user's text. A revised committed hypothesis needs manual recovery.
+pub fn stable(sent: [u8], previous: [u8], current: [u8], done: bool) -> i64 {
+    let i = 0u64
+    while i < sent.len() {
+        if i >= current.len() || sent[i] != current[i] {
+            return if done { -1 } else { 0 }
+        }
+        i += 1
+    }
+    if done { return current.len().to_i64() }
+    let cut = 0u64
+    i = 0
+    while i < current.len() && i < previous.len() && current[i] == previous[i] {
+        if current[i] == ' ' { cut = i }
+        i += 1
+    }
+    if cut <= sent.len() { return 0 }
+    cut.to_i64()
+}
+
+test "streaming commits whole words once and preserves revisions" {
+    assert stream_mode("moonshine",true,false) == 2
+    assert stream_mode("tiny",true,false) == 4
+    assert stream_mode("nemotron",true,true) == 1
+    assert stable("","café noir","café blanc",false) == 5
+    assert stable("café","café noir","café blanc",false) == 0
+    assert stable("café","","café blanc",true) == 11
+    assert stable("red","","blue",true) == -1
+    assert stable("red","","re",false) == 0
+}
+
+// Keep the entire numeric tail pending until it cannot join a larger number,
+// currency or operator phrase in the following hypothesis.
+fn numeric_prefix(src: [u8]) -> u64 {
+    let at = 0u64
+    let stable_end = 0u64
+    while at < src.len() {
+        if src[at] == ' ' { at += 1; continue }
+        let end = at
+        let token = word(src,at,mut end)
+        let pending = value(token) <= 1000000000 || match token {
+            "point" | "and" | "negative" | "minus" | "plus" | "times" | "divided" |
+            "by" | "equals" | "per" | "cent" | "percent" | "dollar" | "dollars" |
+            "rupee" | "rupees" | "at" | "sign" | "forward" | "hash" | "symbol" |
+            "exclamation" | "question" | "mark" | "number" | "equal" => true
+            _ => src[at] >= '0' && src[at] <= '9'
+        }
+        while end < src.len() && src[end] != ' ' { end += 1 }
+        if !pending { stable_end = end }
+        at = end
+    }
+    stable_end
+}
+
+@export("aura_live_output")
+pub fn live_output(src: [u8], done: bool, mut dst: [u8]) -> u64 {
+    let end = if done { src.len() } else { numeric_prefix(src) }
+    write_text(format_text(src[0..end]),mut dst)
+}
+
+test "incomplete live numeric phrases are not typed prematurely" {
+    assert numeric_prefix("Pay twenty five") == 3
+    assert numeric_prefix("two hundred and forty-five") == 0
+    assert numeric_prefix("Pay twenty five dollars today") == 29
+    let buffer = [0u8; 64]
+    assert live_output("Pay twenty five dollars",true,mut buffer) == 7
+}
+
+// Snapshot only complete PCM16 frames from the recorder's open RIFF file.
+// AVFoundation finalizes its length fields only after stop.
+fn little(src: [u8], pos: u64) -> u64 {
+    src[pos].to_u64()+256*src[pos+1].to_u64()+65536*src[pos+2].to_u64()+16777216*src[pos+3].to_u64()
+}
+fn put_size(mut dst: [u8], pos: u64, size: u64) {
+    let x = size
+    for i in 0..4u64 {
+        dst[pos+i] = (x % 256).to_u8()
+        x = x/256
+    }
+}
+@export("aura_snapshot")
+pub fn snapshot(mut wave: [u8]) -> u64 {
+    let size = wave.len()-wave.len()%2
+    if size < 44 || size > 10000000 || little(wave,0) != 1179011410 || little(wave,8) != 1163280727 { return 0 }
+    let at = 12u64
+    while at+8 <= size && at < 65536 {
+        if little(wave,at) == 1635017060 {
+            if size-at-8 < 1000 { return 0 }
+            put_size(mut wave,4,size-8)
+            put_size(mut wave,at+4,size-at-8)
+            return size
+        }
+        let count = little(wave,at+4)
+        at += 8+count+count%2
+    }
+    0
+}
+
+test "open WAV snapshots repair stale sizes without including partial samples" {
+    let data = [0u8; 1601]
+    assert snapshot(mut data) == 0
+    put_size(mut data,0,1179011410)
+    put_size(mut data,8,1163280727)
+    put_size(mut data,16,16)
+    put_size(mut data,36,1635017060)
+    assert snapshot(mut data) == 1600
+    assert little(data,4) == 1592 && little(data,40) == 1556
+}

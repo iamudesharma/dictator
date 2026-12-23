@@ -1,0 +1,126 @@
+namespace aura
+
+@export("aura_meeting_tool")
+pub fn meeting_tool(name: [u8]) -> u32 {
+    match std.text.from_utf8_lossy(name) {
+        "list_meetings" => 1
+        "search_transcripts" => 2
+        "get_transcript" => 3
+        "get_meeting_notes" => 4
+        "get_chapters" => 5
+        _ => 0
+    }
+}
+
+// A transcript row is one complete recognition segment. Do not synthesize
+// word timestamps for models that only report a clip boundary.
+@export("aura_turns")
+pub fn turns(address: u64, speaker: [u8], start: f64, end: f64) -> u64 {
+    provide { Kit } {
+        let rows = Obj {raw:address}
+        let name = std.text.lower(std.text.from_utf8_lossy(speaker).trim())
+        let kept = items()
+        for i in 0..count_of(rows) {
+            let row = Kit.at(rows,i)
+            if seconds_of(row,"end") <= start || (end > 0.0 && start_time(row) >= end) { continue }
+            let who = std.text.lower(field(row,"speaker"))
+            if name == "" || name == who || (name == "them" && who != "you") {
+                Kit.collect(kept,row)
+            }
+        }
+        kept.raw
+    }
+}
+
+fn relevance(query: str, title: str, content: str) -> u32 {
+    let text = std.text.lower(content)
+    let heading = std.text.lower(title)
+    let term = std.text.lower(query.trim())
+    if term == "" || term.len() > 256 { return 0 }
+    let score = if std.text.contains(text,term) { 10u32 } else { 0u32 }
+    for word in term.split(" ") {
+        if word == "" { continue }
+        if std.text.contains(heading,word) { score += 6 }
+        if std.text.contains(text,word) { score += 2 }
+    }
+    score
+}
+
+@export("aura_relevance")
+pub fn search_score(query: [u8], title: [u8], body: [u8]) -> u32 {
+    relevance(std.text.from_utf8_lossy(query),std.text.from_utf8_lossy(title),std.text.from_utf8_lossy(body))
+}
+
+@export("aura_media_chunk")
+pub fn media_chunk(frames: u64) -> u64 {
+    if frames > 400000 { 400000 } else { frames }
+}
+
+test "meeting tools are read only and rank exact phrases first" {
+    assert meeting_tool("delete_meeting") == 0 && meeting_tool("list_meetings") == 1
+    assert relevance("team plan","", "Team plan") > relevance("team plan","Team","Plan")
+    assert relevance("","title","text") == 0
+    assert media_chunk(500000) == 400000 && media_chunk(222) == 222
+}
+
+// One authenticated WAV per connection. Reject ambiguous lengths and transfer
+// encodings before allocating storage or launching any model worker.
+@export("aura_api_request")
+pub fn api_request(header: [u8], token: [u8]) -> i64 {
+    if header.len() > 8192 || token.len() < 32 { return -400 }
+    let auth = "Bearer ${std.text.from_utf8_lossy(token)}"
+    let lines = std.text.from_utf8_lossy(header).split("\r\n")
+    if lines.len() == 0 || lines[0] != "POST /transcriptions HTTP/1.1" { return -404 }
+    let verified = false
+    let length = 0i64
+    let wav = false
+    for i in 1..lines.len() {
+        let line = lines[i].clone()
+        let fields = line.split(":")
+        if fields.len() < 2 || fields[0].trim() == "" { return -400 }
+        let key = std.text.lower(fields[0].trim())
+        let val = fields[1].trim()
+        if key == "transfer-encoding" || key == "origin" { return -400 }
+        if key == "authorization" {
+            if verified || fields.len() != 2 || val != auth { return -401 }
+            verified = true
+        }
+        if key == "content-type" {
+            if wav || fields.len() != 2 || std.text.lower(val) != "audio/wav" { return -415 }
+            wav = true
+        }
+        if key == "content-length" {
+            if length != 0 || fields.len() != 2 || val.len() == 0 { return -400 }
+            let digits = std.bytes.of_str(val)
+            for j in 0..digits.len() {
+                if digits[j] < 48 || digits[j] > 57 { return -400 }
+                length = length*10+digits[j].to_i64()-48
+                if length > 1048576 { return -413 }
+            }
+            if length < 44 { return -400 }
+        }
+    }
+    if !verified { return -401 }
+    if !wav { return -415 }
+    if length == 0 { return -411 }
+    length
+}
+
+test "local API refuses unauthorized and ambiguous input" {
+    let secret = "01234567890123456789012345678901"
+    let request = "POST /transcriptions HTTP/1.1\r\nContent-Type: audio/wav\r\nContent-Length: 100"
+    assert api_request(std.bytes.of_str(request),std.bytes.of_str(secret)) == -401
+    let complete = "${request}\r\nAuthorization: Bearer ${secret}"
+    assert api_request(std.bytes.of_str(complete),std.bytes.of_str(secret)) == 100
+    assert api_request(std.bytes.of_str("${complete}\r\nContent-Length: 50"),std.bytes.of_str(secret)) == -400
+    assert api_request(std.bytes.of_str("${complete}\r\nTransfer-Encoding: chunked"),std.bytes.of_str(secret)) == -400
+}
+
+@export("aura_api_wave")
+pub fn api_wave(data: [u8]) -> bool {
+    data.len() > 44 && data.len() <= 960044 && data.len()%2 == 0 &&
+    little(data,0) == 1179011410 && little(data,4) == data.len()-8 && little(data,8) == 1163280727 &&
+    little(data,12) == 544501094 && little(data,16) == 16 && little(data,20) == 65537 &&
+    little(data,24) == 16000 && little(data,28) == 32000 && little(data,32) == 1048578 &&
+    little(data,36) == 1635017060 && little(data,40) == data.len()-44
+}

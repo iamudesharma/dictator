@@ -13,6 +13,12 @@ class AudioService {
   final SettingsService settings;
   String? microphoneOverride;
   AudioService(this.settings);
+  Future<bool> checkMicrophone({bool request = false}) async {
+    if (!await _recorder.hasPermission(request: request)) return false;
+    await _device();
+    return (await _recorder.listInputDevices()).isNotEmpty;
+  }
+
   Future<InputDevice?> _device() async {
     final selected = microphoneOverride ?? settings.microphoneId;
     if (selected.isEmpty) return null;

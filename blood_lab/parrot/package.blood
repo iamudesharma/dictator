@@ -1,0 +1,5 @@
+Package {
+ name: "parrot"
+ caps: [.Env]
+ ffi: Ffi { symbols: ["parakeet_capi_*","puts","sleep"], macos: Link { lib_dirs: ["vendor"], libs: ["parakeet"] } }
+}

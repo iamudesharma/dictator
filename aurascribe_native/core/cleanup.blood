@@ -1,0 +1,287 @@
+namespace aura
+
+// Final transcripts only. Keep UTF-8 bytes intact and limit English edits to
+// independent words. Never treat parts of identifiers or addresses as fillers.
+fn attached(c: u8) -> bool {
+    identifier(c) || c >= 128 || c == '-' || c == 39 || c == '@' || c == '/'
+}
+
+fn hesitation(token: str) -> bool {
+    if token == "er" || token == "ah" { return true }
+    if !(token.starts_with("um") || token.starts_with("uh") || token.starts_with("erm")) { return false }
+    let start = if token.starts_with("erm") { 3u64 } else { 2u64 }
+    for i in start..token.len() {
+        if token.byte(i) != token.byte(start-1) { return false }
+    }
+    true
+}
+
+fn spelling(token: str) -> str {
+    match token {
+        "teh" => "the"
+        "adn" => "and"
+        "recieve" => "receive"
+        "recieved" => "received"
+        "seperate" => "separate"
+        "definately" => "definitely"
+        "wierd" => "weird"
+        "adress" => "address"
+        "tommorow" | "tommorrow" => "tomorrow"
+        "alot" => "a lot"
+        "dont" => "don't"
+        "doesnt" => "doesn't"
+        "didnt" => "didn't"
+        "couldnt" => "couldn't"
+        "wouldnt" => "wouldn't"
+        "shouldnt" => "shouldn't"
+        "isnt" => "isn't"
+        "wasnt" => "wasn't"
+        "arent" => "aren't"
+        "havent" => "haven't"
+        "youre" => "you're"
+        "i" => "I"
+        _ => ""
+    }
+}
+
+fn spoken_pair(pair: str, symbols: bool, formatting: bool) -> str {
+    if formatting {
+        match pair {
+            "new paragraph" => return "\n\n"
+            "new line" => return "\n"
+            "bullet point" => return "\n• "
+            "open quote" => return "“"
+            "close quote" => return "”"
+            _ => {}
+        }
+    }
+    if !symbols { return "" }
+    match pair {
+        "question mark" => "?"
+        "exclamation mark" | "exclamation point" => "!"
+        "full stop" => "."
+        "open parenthesis" => "("
+        "close parenthesis" => ")"
+        "at sign" => "@"
+        "hash sign" => "#"
+        "forward slash" => "/"
+        "plus sign" => "+"
+        "equals sign" => "="
+        "percent sign" => "%"
+        _ => ""
+    }
+}
+
+fn spoken_single(token: str) -> str {
+    match token {
+        "hashtag" => "#"
+        "underscore" => "_"
+        "backslash" => "\\"
+        "ampersand" => "&"
+        "colon" => ":"
+        "semicolon" => ";"
+        "comma" => ","
+        _ => ""
+    }
+}
+
+fn punctuation(c: u8) -> bool {
+    c == '.' || c == '!' || c == '?' || c == ',' || c == ':' || c == ';'
+}
+fn horizontal(c: u8) -> bool { c == ' ' || c == 9 }
+
+fn clean_english(input: str, flags: u32) -> str {
+    if flags == 0 { return input.clone() }
+    let fillers = (flags & 1) != 0
+    let correct = (flags & 2) != 0
+    let repeats = (flags & 4) != 0
+    let symbols = (flags & 8) != 0
+    let formatting = (flags & 16) != 0
+    let spacing = (flags & 32) != 0 || symbols || formatting
+    let src = std.bytes.of_str(input)
+    let out = std.bytes.Bytes.with_capacity(src.len())
+    let i = 0u64
+    let space = false
+    let join = false
+    let sentence = true
+    let capitalize = false
+    let previous = ""
+    while i < src.len() {
+        let c = src[i]
+        if horizontal(c) { space = true; i += 1; continue }
+        let end = i
+        let token = word(src,i,mut end)
+        let standalone = end > i && (i == 0 || !attached(src[i-1])) &&
+            (end == src.len() || !attached(src[end])) &&
+            !(end+1 < src.len() && src[end] == '.' && letter(src[end+1])) &&
+            !(i >= 2 && src[i-1] == '.' && letter(src[i-2]))
+        let normal = standalone && (token.len() == 1 || src[i+1] == token.byte(1))
+        let replacement = ""
+        if normal {
+            let filler = fillers && hesitation(token)
+            let repeated = repeats && space && previous == token &&
+                (token == "the" || token == "a" || token == "an" || token == "to" ||
+                 token == "i" || token == "and" || token == "of" || token == "is")
+            if filler || repeated {
+                if filler && sentence && c < 'a' { capitalize = true }
+                i = end
+                if filler {
+                    if i < src.len() && src[i] == ',' {
+                        if out.len() > 0 && out.view_of()[out.len()-1] == ',' { out.resize(out.len()-1,0) }
+                        i += 1
+                    }
+                    else if i+2 < src.len() && src[i] == '.' && src[i+1] == '.' && src[i+2] == '.' { i += 3 }
+                    else if i < src.len() && punctuation(src[i]) && out.len() == 0 { i += 1 }
+                }
+                continue
+            }
+            if symbols || formatting {
+                let tail = end
+                if end < src.len() && horizontal(src[end]) {
+                    let next = next_word(src,end,mut tail)
+                    if tail == src.len() || !attached(src[tail]) {
+                        replacement = spoken_pair("${token} ${next}",symbols,formatting)
+                        if replacement != "" { end = tail }
+                    }
+                }
+                if replacement == "" && symbols { replacement = spoken_single(token) }
+            }
+            if replacement == "" && correct { replacement = spelling(token) }
+        }
+        if end == i { end += 1 }
+        let first = if replacement == "" { c } else { replacement.byte(0) }
+        let tight = first == 10 || first == 13 || punctuation(first) ||
+            (spacing && (first == ')' || first == '%' || first == '@' || first == '/' ||
+                first == '_' || first == 92 || replacement == "”"))
+        if space && !join && !tight && out.len() > 0 { out.push_byte(' ') }
+        space = false
+        join = first == 10 || first == 13 || (spacing && (first == '(' || first == '#' ||
+            first == '@' || first == '/' || first == '_' || first == 92 || replacement == "“")) ||
+            replacement == "\n• "
+        let upper = normal && (capitalize || (correct && sentence) || (replacement != "" && c < 'a'))
+        if replacement != "" {
+            if upper && first >= 'a' && first <= 'z' {
+                out.push_byte(first-32)
+                out.push_str(replacement[1..replacement.len()])
+            } else { out.push_str(replacement) }
+            if (punctuation(first) || first == 10) && end < src.len() && src[end] == '.' { end += 1 }
+        } else {
+            if upper && c >= 'a' && c <= 'z' && (end == i+1 || src[i+1] >= 'a') {
+                out.push_byte(c-32)
+                out.push_bytes(src[i+1..end])
+            } else { out.push_bytes(src[i..end]) }
+        }
+        if first == '.' || first == '?' || first == '!' || first == 10 {
+            sentence = true
+        } else if first != '(' && first != 34 && replacement != "“" {
+            sentence = false
+        }
+        if (spacing || correct) && (first == ',' || first == ';' || first == '!' || first == '?') &&
+            end < src.len() && letter(src[end]) { space = true }
+        capitalize = false
+        previous = if !normal { "" } else if replacement == "" { token.clone() } else { std.text.lower(replacement) }
+        i = end
+    }
+    std.text.from_utf8_lossy(out.view_of()).trim()
+}
+
+@export("aura_clean_english")
+pub fn clean_transcript(input: [u8], flags: u32, mut dst: [u8]) -> u64 {
+    let text = clean_english(std.text.from_utf8_lossy(input),flags)
+    // Zero means no speech remains. Insufficient capacity must never silently
+    // replace the input with an empty transcript.
+    if text.len() > dst.len() { return dst.len()+1 }
+    write_text(text,mut dst)
+}
+
+test "remove spoken hesitations without eating names codes or affirmations" {
+    assert clean_english("Uh, um, okay",1) == "Okay"
+    assert clean_english("I, uh, think umm we should go.",1) == "I think we should go."
+    assert clean_english("Uhura ER UM uh-huh ah-ha foo_um üum um@example.com",1) == "Uhura ER UM uh-huh ah-ha foo_um üum um@example.com"
+    assert clean_english("Um, uh.",1) == ""
+    assert clean_english("Um, hey\nErm... yes",1) == "Hey\nYes"
+}
+test "conservative corrections preserve deliberate repetitions and addresses" {
+    assert clean_english("teh the the plan is is ready ,i dont agree.",7) == "The plan is ready, I don't agree."
+    assert clean_english("i i think it is very very good",7) == "I think it is very very good"
+    assert clean_english("Visit teh.com or teh@example.com. i recieved it.",3) == "Visit teh.com or teh@example.com. I received it."
+    assert clean_english("um, teh",0) == "um, teh"
+}
+test "spoken formatting and punctuation" {
+    assert clean_english("hello comma world full stop new paragraph open quote good close quote",24) == "hello, world.\n\n“good”"
+    assert clean_english("mail at sign example underscore two",8) == "mail@example_two"
+    assert clean_english("list bullet point one bullet point two",16) == "list\n• one\n• two"
+}
+
+// Keep 200 ms on each side of a pause longer than a second. Only rewrite
+// complete mono PCM16 16 kHz WAVs produced by our recorder, in place.
+fn quiet_frame(data: [u8], start: u64) -> bool {
+    let sum = 0u64
+    let pos = start
+    while pos < start+640 {
+        let sample = data[pos].to_u64()+256*data[pos+1].to_u64()
+        let magnitude = if sample > 32767 { 65536-sample } else { sample }
+        sum += magnitude*magnitude
+        if sum >= 1030793 { return false }
+        pos += 2
+    }
+    true
+}
+
+@export("aura_compact")
+pub fn compact(mut data: [u8]) -> u64 {
+    let n = data.len()
+    if n < 44 || n > 10000000 || n%2 != 0 || little(data,0) != 1179011410 ||
+        little(data,8) != 1163280727 || little(data,4) != n-8 { return 0 }
+    let p = 12u64
+    let pcm = false
+    while p+8 <= n && p < 65536 {
+        let size = little(data,p+4)
+        if p+8+size > n { return 0 }
+        if little(data,p) == 544501094 {
+            pcm = size >= 16 && little(data,p+8) == 65537 && little(data,p+12) == 16000 &&
+                  little(data,p+20) == 1048578
+        }
+        if little(data,p) == 1635017060 { break }
+        p += 8+size+size%2
+    }
+    if !pcm || p+8 > n || little(data,p) != 1635017060 || little(data,p+4) != n-p-8 { return 0 }
+    let read = p+8
+    let write = read
+    while read < n {
+        let start = read
+        while read+640 <= n && quiet_frame(data,read) { read += 640 }
+        let end = if read+640 < n { read+640 } else { n }
+        let i = start
+        while i < end {
+            if read-start > 32000 && i == start+6400 { i = read-6400 }
+            if i != write { data[write] = data[i] }
+            write += 1
+            i += 1
+        }
+        read = end
+    }
+    if write == n { return 0 }
+    put_size(mut data,4,write-8)
+    put_size(mut data,p+4,write-p-8)
+    write
+}
+
+test "compact only validated long pauses and preserve speech edges" {
+    let wave = [0u8; 38444]
+    assert compact(mut wave) == 0
+    put_size(mut wave,0,1179011410)
+    put_size(mut wave,4,38436)
+    put_size(mut wave,8,1163280727)
+    put_size(mut wave,12,544501094)
+    put_size(mut wave,16,16)
+    put_size(mut wave,20,65537)
+    put_size(mut wave,24,16000)
+    put_size(mut wave,32,1048578)
+    put_size(mut wave,36,1635017060)
+    put_size(mut wave,40,38400)
+    wave[45] = 99
+    wave[38443] = 88
+    assert compact(mut wave) == 14124
+    assert little(wave,40) == 14080 && wave[45] == 99 && wave[14123] == 88
+}

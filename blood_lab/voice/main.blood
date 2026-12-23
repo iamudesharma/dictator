@@ -1,0 +1,21 @@
+namespace voice
+priv extern service Voice {
+    fn version() -> i32 = "moonshine_get_version"
+    fn load(path: std.ffi.CStr, arch: u32, options: u64, count: u64, version: i32) -> i32 = "moonshine_load_transcriber_from_files"
+    fn error(code: i32) -> u64 = "moonshine_error_to_string"
+    fn print(text: u64) -> i32 = "puts"
+    fn free(ctx: i32) = "moonshine_free_transcriber"
+}
+pub fn main() -> u8 {
+    provide { Voice } {
+        if Voice.version() != 30000 { return 2 }
+        let ctx = Voice.load(c"../.aurascribe/models/moonshine_tiny_int8",0,0,0,30000)
+        if ctx < 0 {
+            let reason = Voice.error(ctx)
+            if reason != 0 { let _ = Voice.print(reason) }
+            return 1
+        }
+        Voice.free(ctx)
+        0
+    }
+}

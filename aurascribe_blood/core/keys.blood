@@ -1,0 +1,58 @@
+namespace aura
+
+fn modifiers() -> str {
+    "⌃⌥|⌃|⌥|⌘|⌃⇧|⌥⇧|⇧⌘|⌃⌘|⌥⌘|⌃⌥⇧|⌃⇧⌘|⌥⇧⌘|⌃⌥⌘|⌃⌥⇧⌘"
+}
+
+fn keys() -> str {
+    "Off|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z|0|1|2|3|4|5|6|7|8|9|Space|Tab|Return|Delete|Escape|Left|Right|Down|Up|Home|End|Page Up|Page Down|F1|F2|F3|F4|F5|F6|F7|F8|F9|F10|F11|F12|F13|F14|F15|F16|F17|F18|F19|F20|Minus|Equal|Comma|Period|Slash|Backslash|Quote|Semicolon|Grave|[|]|Keypad 0|Keypad 1|Keypad 2|Keypad 3|Keypad 4|Keypad 5|Keypad 6|Keypad 7|Keypad 8|Keypad 9|Keypad Enter|Keypad +|Keypad -|Keypad *|Keypad /|Keypad .|Forward Delete"
+}
+
+// Pack the Carbon modifier mask and physical key code into a stable event ID.
+// A missing, disabled or invalid binding cannot register an unmodified key.
+@export("aura_shortcut")
+pub fn shortcut(input: [u8]) -> u32 {
+    let pair = std.text.from_utf8_lossy(input).split(":")
+    if pair.len() != 2 || pair[1] == "Off" { return 0 }
+    let masks = [6144u32,4096,2048,256,4608,2560,768,4352,2304,6656,4864,2816,6400,6912]
+    let codes = [0u32,0,11,8,2,14,3,5,4,34,38,40,37,46,45,31,35,12,15,1,17,32,9,13,7,16,6,
+        29,18,19,20,21,23,22,26,28,25,49,48,36,51,53,123,124,125,126,115,119,116,121,
+        122,120,99,118,96,97,98,100,101,109,103,111,105,107,113,106,64,79,80,90,
+        27,24,43,47,44,42,39,41,50,33,30,82,83,84,85,86,87,88,89,91,92,76,69,78,67,75,65,117]
+    let index = 0u64
+    let mask = 0u32
+    for item in modifiers().split("|") {
+        if item == pair[0] { mask = masks[index] }
+        index += 1
+    }
+    if mask == 0 { return 0 }
+    index = 0
+    for key in keys().split("|") {
+        if key == pair[1] { return mask * 256 + codes[index] }
+        index += 1
+    }
+    0
+}
+
+test "shortcut masks enforce a modifier and support named physical keys" {
+    assert shortcut("⌘:Space") == 65585
+    assert shortcut("⌥⇧⌘:V") == 720905
+    assert shortcut("⇧:Z") == 0
+    assert shortcut("⌃⌥:Off") == 0
+    assert shortcut("⌃:Forward Delete") == 1048693
+}
+
+@export("aura_modifier")
+pub fn modifier(key: [u8]) -> u32 {
+    match std.text.from_utf8_lossy(key) {
+        "Hold Control" => 59
+        "Hold Right Control" => 62
+        "Hold Command" => 55
+        "Hold Right Command" => 54
+        "Hold Shift" => 56
+        "Hold Right Shift" => 60
+        "Hold Right Option" => 61
+        "Hold Fn" => 63
+        _ => 58
+    }
+}

@@ -1,0 +1,6 @@
+Package {
+ name: "sherpa"
+ caps: [.Env,.Fs]
+ deps: [Dep { name: "audio", caps: [.Fs], source: .Blood }]
+ ffi: Ffi { symbols: ["SherpaOnnx*","lab_*","puts","sleep"], macos: Link { c_sources: ["config.c"], lib_dirs: ["vendor"], libs: ["sherpa-onnx-c-api"] } }
+}

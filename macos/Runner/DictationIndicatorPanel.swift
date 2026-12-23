@@ -98,6 +98,11 @@ final class DictationMeterView: NSView {
                 attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white])
         }
         let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if phase == "textReady" {
+            ("Text ready" as NSString).draw(at: NSPoint(x: 19, y: 6), withAttributes: [
+                .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: teal])
+            return
+        }
         if phase == "error" {
             let text = message as NSString
             text.draw(with: NSRect(x: 14, y: 10, width: bounds.width - 28, height: 45),

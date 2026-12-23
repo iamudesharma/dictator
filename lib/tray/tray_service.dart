@@ -13,6 +13,7 @@ class TrayService with TrayListener {
   final SettingsService? settings;
   TrayService({this.settings});
   DictationState _state = DictationState.idle;
+  bool hasTranscript = false;
   String? _external, _voice;
   bool paused = false;
   bool _hidden = false;
@@ -122,7 +123,12 @@ class TrayService with TrayListener {
                 ? tr("Resume dictation shortcuts")
                 : tr("Pause dictation shortcuts"),
           ),
-          MenuItem(key: 'paste_last', label: tr("Paste last dictation")),
+          MenuItem(
+            key: 'paste_last',
+            label: tr("Paste last dictation"),
+            disabled: !hasTranscript || state.isActive,
+          ),
+          MenuItem(key: 'guide', label: tr("Test dictation…"), disabled: state.isActive),
           if (settings?.isSettingsPageVisible(7) == true ||
               _external == 'Meeting recording')
             MenuItem(

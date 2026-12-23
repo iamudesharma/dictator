@@ -1,0 +1,6 @@
+Package {
+ name: "inference"
+ caps: [.Env,.Fs]
+ deps: [Dep { name: "audio", caps: [.Fs], source: .Blood }]
+ ffi: Ffi { symbols: ["transcribe_*","lab_*","puts","sleep"], macos: Link { c_sources: ["config.c"], lib_dirs: ["vendor"], libs: ["transcribe","ggml","ggml-cpu","ggml-metal","ggml-base","c++"], frameworks: ["Foundation","Metal","MetalKit","Accelerate"] } }
+}

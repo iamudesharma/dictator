@@ -1,0 +1,140 @@
+namespace aura
+
+fn field(row: Obj, key: str) -> str needs { Kit } {
+    let value = lookup(row,ns(key))
+    if value.raw == 0 || !Kit.instance(value,Kit.string()) { return "" }
+    string_of(value)
+}
+
+fn text_setting(key: str, value: str) -> str {
+    match key {
+        "limit" => match value {
+            "30" => "30 seconds"
+            "60" => "1 minute"
+            "120" => "2 minutes"
+            "300" => "5 minutes"
+            _ => "45 seconds"
+        }
+        "pause" => match value {
+            "800" => "0.8 seconds"
+            "1200" => "1.2 seconds"
+            "1800" => "1.8 seconds"
+            "3000" => "3 seconds"
+            "5000" => "5 seconds"
+            _ => "1.5 seconds"
+        }
+        _ => value.clone()
+    }
+}
+
+// Stage into a caller-owned dictionary. No defaults are changed on failure.
+@export("aura_import_data")
+pub fn import_data(old: u64, output: u64, available: u64) -> bool {
+    provide { Kit } {
+        let src = Obj {raw:old}
+        let target = Obj {raw:output}
+        let models = Obj {raw:available}
+        for pair in ["language=language","indicator_at_top=top","history_enabled=history","auto_stop=silence",
+            "microphone_id=inputUID","show_indicator=indicator","voice_processing=voiceProcessing",
+            "voice_agc=automaticGain","voice_monitor=preview","grammar_enabled=grammar","format_spoken_numbers=numbers",
+            "recording_audio=duck","terminal_paste=terminal","restore_clipboard=restore","decoder_vocabulary=hints",
+            "voice_microphone=filterUID","fallback_notify=fallback","preload_model=preload"] {
+            let p = pair.split("=")
+            let v = lookup(src,ns("flutter.${p[0]}"))
+            if v.raw != 0 && (Kit.instance(v,Kit.string()) || Kit.instance(v,Kit.number())) { Kit.save(target,v,ns(p[1])) }
+        }
+        for pair in ["sound_volume=volume","duck_level=duckLevel","voice_gain=gain","voice_gate=gate",
+            "vad_threshold_dbfs=threshold","vad_silence_duration_ms=pause","max_recording_seconds=limit"] {
+            let p = pair.split("=")
+            let v = lookup(src,ns("flutter.${p[0]}"))
+            if v.raw != 0 && Kit.instance(v,Kit.number()) {
+                let text = text_setting(p[1],string_of(Kit.describe(v)))
+                Kit.save(target,ns(text),ns(p[1]))
+            }
+        }
+        let mode = lookup(src,ns("flutter.dictation_mode"))
+        if mode.raw != 0 && Kit.instance(mode,Kit.number()) { Kit.save(target,Kit.boolean(Kit.number(),Kit.integer(mode) == 0),ns("live")) }
+        let vocab = field(src,"flutter.vocabulary")
+        if vocab != "" {
+            let rules = ""
+            for line in vocab.split("\n") {
+                let pair = line.split("=")
+                if pair.len() == 2 && pair[0].trim() != "" && pair[1].trim() != "" {
+                    rules.push("${pair[0].trim()} => ${pair[1].trim()}\n")
+                }
+            }
+            Kit.save(target,ns(rules),ns("rules"))
+        }
+        let index = lookup(src,ns("flutter.stt_engine"))
+        let variant = lookup(src,ns("flutter.whisper_model"))
+        let variant_id = if variant.raw != 0 && Kit.instance(variant,Kit.number()) { Kit.integer(variant) } else { 0i64 }
+        let id = [0u8; 256]
+        let gguf = field(src,"flutter.gguf_model")
+        let whisper = [0u8; 64]
+        let w = if variant_id >= 0 && variant_id <= 3 { variant_id.to_u32() } else { 0u32 }
+        let wn = backend(0,w,"",mut whisper)
+        if index.raw != 0 && Kit.instance(index,Kit.number()) && Kit.integer(index) >= 0 && Kit.integer(index) <= 4 {
+            let n = backend(Kit.integer(index).to_u32(),w,gguf,mut id)
+            let name = ns(std.text.from_utf8_lossy(id[0..n]))
+            if Kit.has(models,name) { Kit.save(target,name,ns("model")) }
+        }
+        let keyboard = lookup(src,ns("keyboard"))
+        let keys = if keyboard.raw != 0 { Kit.allKeys(keyboard) } else { items() }
+        for i in 0..count_of(keys) {
+            let key = string_of(Kit.at(keys,i))
+            let model = field(keyboard,key)
+            if model.starts_with("gguf:") { model = model[5..model.len()].clone() }
+            if model == "whisper" { model = std.text.from_utf8_lossy(whisper[0..wn]) }
+            if Kit.has(models,ns(model)) { Kit.save(target,ns(model),ns("modelFor.${key}")) }
+        }
+        let commands = lookup(src,ns("commands"))
+        let lines = ""
+        for i in 0..count_of(commands) {
+            let row = Kit.at(commands,i)
+            let name = field(row,"name")
+            let instruction = std.text.replace(field(row,"instruction"),"\n","\\n")
+            if name.split("\n").len() != 1 { return false }
+            lines.push("${name} => ${instruction}\n")
+        }
+        if personal(lines).error != "" { return false }
+        if lines != "" { Kit.save(target,ns(lines),ns("commands")) }
+        let configs = lookup(src,ns("pipelines"))
+        let rules = ""
+        for i in 0..count_of(configs) {
+            let row = Kit.at(configs,i)
+            let app = field(row,"application")
+            if app == "" || app.split("\n").len() != 1 { return false }
+            let defaults = lookup(row,ns("includeDefault"))
+            let prefix = if app != "*" && defaults.raw != 0 && !Kit.truth(defaults) { "!" } else { "" }
+            let steps = lookup(row,ns("steps"))
+            if prefix == "!" && count_of(steps) == 0 { rules.push("!${app} | original\n") }
+            for j in 0..count_of(steps) {
+                let step = Kit.at(steps,j)
+                let kind = field(step,"kind")
+                let arg = std.text.replace(field(step,"value"),"\n","\\n")
+                rules.push("${prefix}${app} | ${kind} ${arg}\n")
+            }
+        }
+        if profiles(rules,"").error != "" { return false }
+        if rules != "" { Kit.save(target,ns(rules),ns("profiles")) }
+        true
+    }
+}
+
+@export("aura_merge_history")
+pub fn merge_history(host: u64, incoming: u64) {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        let current = Obj {raw:Kit.history(app)}
+        if current.raw == 0 { Kit.notice(app,ns("Unreadable history preserved.")); return }
+        let list = items()
+        append_rows(list,current,false)
+        append_rows(list,Obj {raw:incoming},true)
+        Kit.saveHistory(app,list)
+    }
+}
+
+test "legacy time units become selectable values" {
+    assert limit(text_setting("limit","120")) == 120000
+    assert pause(true,text_setting("pause","1500")) == 1500
+}

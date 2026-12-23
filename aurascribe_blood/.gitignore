@@ -1,0 +1,5 @@
+/build/
+/.blood/
+/core/.blood/
+/core/blood.lock
+__pycache__/

@@ -1,0 +1,262 @@
+namespace aura
+
+// The delegate owns handles. Blood decides whether to start a session and
+// in which order to acquire the target, microphone and output-volume lease.
+@export("aura_begin")
+pub fn begin(address: u64, raw: bool, practice: bool) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        if Kit.flag(host,ns("busy")) { return }
+        if !Kit.flag(host,ns("permission")) { Kit.invoke(host,ns("microphone")); return }
+        if !Kit.selectModel(host) { Kit.notice(host,ns("Choose an installed speech model first.")); return }
+        let local = practice || Kit.flag(host,ns("editorKey"))
+        Kit.captureTarget(host,raw,local)
+        if !Kit.record(host) { return }
+        Kit.advance(host,0)
+        Kit.duck(host)
+        Kit.sound(host,ns("ready"))
+        Kit.phase(host,ns("recording"))
+        Kit.meter(host)
+    }
+}
+
+@export("aura_end")
+pub fn end(address: u64, state: u32) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        if state != 1 { return }
+        Kit.advance(host,1)
+        Kit.phase(host,ns("transcribing"))
+        Kit.decode(host)
+        Kit.sound(host,ns("stop"))
+    }
+}
+
+@export("aura_launch")
+pub fn launch(address: u64) {
+    provide { Kit } {
+        let app = Kit.shared(Kit.app())
+        let _ = Kit.policy(app,1)
+        Kit.delegate(app,Obj {raw:address})
+        editing(app)
+        Kit.run(app)
+    }
+}
+
+fn allowed(key: str, busy: bool, meeting: bool, filtering: bool) -> bool {
+    match key {
+        "quit" => !meeting
+        "settings" | "refresh" | "page" | "history" | "reveal" | "copyLast" |
+        "cancelDownload" | "cancel" | "stop" | "practiceMic" => true
+        "toggleMeeting" => meeting || !busy
+        "toggleFilter" => filtering || !busy
+        _ => !busy
+    }
+}
+
+@export("aura_click")
+pub fn click(address: u64, action: [u8], tag: u32) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        let key = std.text.from_utf8_lossy(action)
+        if !allowed(key,Kit.flag(host,ns("busy")),Kit.flag(host,ns("meeting")),Kit.flag(host,ns("filtering"))) {
+            Kit.notice(host,ns("Finish the active operation first."))
+            return
+        }
+        match key {
+            "page" => if tag < 12 { Kit.showPage(host,tag) }
+            "history" => Kit.showPage(host,4)
+            "guide" => guide(host)
+            "testInsert" => insertion_test(host)
+            "smartCommand" => {
+                if !Kit.flag(host,ns("textModel")) {
+                    Kit.notice(host,ns("Install Gemma grammar or Gemma speech first."))
+                    return
+                }
+                Kit.advance(host,4)
+                Kit.invoke(host,ns("smartCommand"))
+            }
+            "refresh" | "settings" => Kit.invoke(host,ns("settings"))
+            "previewOutput" | "validateCommands" | "validateProfiles" => Kit.preview(host,ns(key))
+            "grammar" | "speakers" => Kit.install(host,ns(key))
+            "startNormal" | "startRaw" => begin(address,key == "startRaw",false)
+            "practiceMic" => if Kit.flag(host,ns("localRecording")) {
+                Kit.invoke(host,ns("stop"))
+            } else { begin(address,false,true) }
+            "reveal" | "quit" | "stop" | "copyLast" | "cancel" | "cancelDownload" => Kit.invoke(host,ns(key))
+            "toggleMeeting" => toggle_meeting(address)
+            "toggleFilter" => toggle_filter(host)
+            "clearModels" | "clearHistory" => clear_data(host,key == "clearModels")
+            "captureText" => start_capture(host)
+            "credentials" | "models" | "modelFiles" |
+            "meetingFiles" | "captureFiles" | "screenPermission" | "previewIndicator" |
+            "reprocess" | "openCapture" | "meetingNotes" | "trashMeeting" | "diagnostics" | "importGGUF" |
+            "permission" | "microphone" | "practice" | "sampleClip" | "migrate" |
+            "assignShortcut" | "keyboardModel" | "manualCheck" | "update" |
+            "installer" | "benchmarks" | "benchmark" | "paste" | "microphoneDevice" | "filterDevice" | "exportCommands" | "reloadCommands" => Kit.invoke(host,ns(key))
+            _ => {}
+        }
+    }
+}
+
+@export("aura_chord")
+pub fn chord(address: u64, index: u32, state: u32) {
+    let operation = match index {
+        0 => if state == 1 { "stop" } else { "startNormal" }
+        1 => if state == 1 { "stop" } else { "startRaw" }
+        2 => "paste"
+        3 => "smartCommand"
+        4 => "captureText"
+        _ => ""
+    }
+    if operation != "" { click(address,operation,0) }
+}
+
+@export("aura_record_limit")
+pub fn limit(choice: [u8]) -> u64 {
+    match std.text.from_utf8_lossy(choice) {
+        "30 seconds" => 30000
+        "45 seconds" => 45000
+        "1 minute" => 60000
+        "2 minutes" => 120000
+        _ => 300000
+    }
+}
+
+test "busy actions never overlap recording, capture, installation or filter routing" {
+    assert !allowed("quit",true,true,false)
+    assert !allowed("startNormal",true,false,false)
+    assert !allowed("update",true,false,false)
+    assert allowed("cancel",true,false,false)
+    assert allowed("toggleMeeting",true,true,false)
+    assert !allowed("toggleMeeting",true,false,true)
+    assert limit("45 seconds") == 45000
+}
+
+@export("aura_complete")
+pub fn complete(address: u64, destination: u32, text: u64, elapsed: i64) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        let result = Obj {raw:text}
+        if destination == 1 { Kit.benchmarkResult(app,result,elapsed); return }
+        if destination != 2 && destination != 3 { return }
+        Kit.advance(app,2)
+        if Kit.flag(app,ns("typing")) {
+            Kit.liveResult(app,result,elapsed)
+        } else if destination == 2 {
+            Kit.localResult(app,result,elapsed)
+        } else {
+            Kit.remember(app,result)
+            Kit.insert(app,result,false)
+        }
+    }
+}
+
+@export("aura_startup")
+pub fn startup(address: u64) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        Kit.invoke(host,ns("expireMeetings"))
+        if Kit.flag(host,ns("preload")) { Kit.invoke(host,ns("preloadWorker")) }
+        if Kit.flag(host,ns("updates")) { Kit.invoke(host,ns("checkAtLaunch")) }
+    }
+}
+
+@export("aura_busy")
+pub fn busy(state: u32, meeting: bool, filtering: bool) -> bool {
+    state != 0 || meeting || filtering
+}
+
+@export("aura_modifier_event")
+pub fn modifier_event(address: u64, state: u32, release: bool) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        let hold = string_of(Kit.read(host,ns("binding"))).starts_with("Hold")
+        match trigger(state,release,hold,Kit.flag(host,ns("busy"))) {
+            1 => begin(address,false,false)
+            2 => end(address,state)
+            _ => {}
+        }
+    }
+}
+
+@export("aura_finished")
+pub fn finished(address: u64, error: u64) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        Kit.invoke(app,ns("endTarget"))
+        Kit.advance(app,3)
+        if Kit.flag(app,ns("local")) { Kit.resetLocal(app,error) }
+        Kit.invoke(app,ns("releaseSession"))
+        if error != 0 {
+            Kit.sound(app,ns("error"))
+            Kit.notice(app,Obj {raw:error})
+        }
+    }
+}
+
+@export("aura_cancel")
+pub fn cancel_session(address: u64, phase: u32) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        if phase != 1 && !Kit.flag(app,ns("worker")) { return }
+        Kit.invoke(app,ns("cancelResources"))
+        Kit.status(app,ns("Cancelled"))
+        Kit.finish(app,0)
+    }
+}
+
+@export("aura_resolve_model")
+pub fn resolve_model(address: u64, source: u64, models: u64) -> bool {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        let input = string_of(Obj {raw:source})
+        let defaults = Kit.defaults(Kit.preferences())
+        let model = field(defaults,"model")
+        if input != "" {
+            let specific = field(defaults,"modelFor.${input}")
+            if specific != "" { model = specific.clone() }
+        }
+        if !Kit.has(Obj {raw:models},ns(model)) { return false }
+        Kit.setModel(app,ns(model))
+        true
+    }
+}
+
+@export("aura_benchmark_input")
+pub fn benchmark_input(header: [u8], length: u64) -> bool {
+    header.len() >= 12 && length >= 44 && length <= 8388608 &&
+        little(header,0) == 1179011410 && little(header,8) == 1163280727
+}
+
+test "benchmark input requires a bounded RIFF wave" {
+    assert benchmark_input("RIFF0000WAVE",44)
+    assert !benchmark_input("RIFF0000WAVE",8388609)
+    assert !benchmark_input("RIFF0000OOPS",256)
+}
+
+@export("aura_paste")
+pub fn paste(address: u64) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        if Kit.flag(host,ns("busy")) || !Kit.flag(host,ns("last")) { return }
+        let text = Kit.read(host,ns("recovery"))
+        Kit.advance(host,4)
+        Kit.captureTarget(host,false,false)
+        Kit.insert(host,text,true)
+    }
+}
+
+@export("aura_sample")
+pub fn sample_clip(address: u64) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        if Kit.flag(host,ns("busy")) { return }
+        Kit.invoke(host,ns("practice"))
+        Kit.setModel(host,Kit.read(host,ns("sampleModel")))
+        Kit.captureTarget(host,false,true)
+        Kit.advance(host,0)
+        Kit.advance(host,1)
+        Kit.invoke(host,ns("decodeSample"))
+    }
+}

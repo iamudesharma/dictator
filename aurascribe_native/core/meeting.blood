@@ -1,0 +1,164 @@
+namespace aura
+
+fn start_time(row: Obj) -> f64 needs { Kit } {
+    Kit.decimal(lookup(row,ns("start")))
+}
+
+fn segment(rows: Obj, name: str, speaker: str, at: f64, end: f64, text: Obj) needs { Kit } {
+    let row = values()
+    Kit.save(row,Kit.real(Kit.number(),at),ns("start"))
+    Kit.save(row,Kit.real(Kit.number(),end),ns("end"))
+    Kit.save(row,ns(name),ns("track"))
+    Kit.save(row,ns(speaker),ns("speaker"))
+    Kit.save(row,text,ns("text"))
+    let index = Kit.count(rows)
+    while index > 0 && start_time(Kit.at(rows,index-1)) > at { index -= 1 }
+    Kit.addAt(rows,row,index)
+}
+
+fn markdown(host: Obj, rows: Obj) -> str needs { Kit } {
+    let title = string_of(Kit.meetingTitle(host)).trim()
+    let result = if title == "" { "" } else { "# ${title}\n\n" }
+    for i in 0..Kit.count(rows) {
+        let row = Kit.at(rows,i)
+        let tenths = (start_time(row)*10.0+0.5).to_u64()
+        let speaker = string_of(lookup(row,ns("speaker")))
+        let text = string_of(lookup(row,ns("text")))
+        if i > 0 { result.push("\n\n") }
+        result.push("[${tenths/10}.${tenths%10}s] ${speaker}: ${text}")
+    }
+    result
+}
+
+// Split on UTF-8 boundaries. Every reduction pass must shrink the input.
+fn chunk_end(bytes: [u8], start: u64, cap: u64) -> u64 {
+    let end = start + cap
+    if end >= bytes.len() { return bytes.len() }
+    while end > start && bytes[end] >= 128 && bytes[end] < 192 { end -= 1 }
+    end
+}
+
+fn meeting_notes(host: Obj, source: str) -> str needs { Kit } {
+    let input = source.clone()
+    for pass in 0..6 {
+        let bytes = std.bytes.of_str(input)
+        let output = ""
+        let at = 0u64
+        while at < bytes.len() {
+            let end = chunk_end(bytes,at,2500)
+            let part = string_of(Obj {raw:Kit.summarize(host,ns(input[at..end].clone()))})
+            if part.trim() == "" { return "" }
+            if at > 0 { output.push("\n") }
+            output.push(part)
+            at = end
+        }
+        if input.len() <= 2500 { return output }
+        if output.len() >= input.len() { return "" }
+        input = move output
+    }
+    ""
+}
+
+@export("aura_transcribe_meeting")
+pub fn transcribe_meeting(address: u64, speakers: bool, summary: bool) -> bool {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        let starts = Kit.starts(host)
+        let rows = items()
+        let mic = seconds_of(starts,"microphone")
+        let system = seconds_of(starts,"system")
+        for name in ["microphone","system"] {
+            let track = ns(name)
+            let length = Kit.track(host,track)
+            if length < 0 { return false }
+            if length == 0 { continue }
+            let frames = length.to_u64()
+            let shift = if mic > 0.0 && system > 0.0 {
+                if name == "system" && system > mic { system-mic }
+                else if name == "microphone" && mic > system { mic-system } else { 0.0 }
+            } else { 0.0 }
+            let identify = speakers && name == "system"
+            let spans = if identify { Obj {raw:Kit.diarize(host,track)} } else { Obj {raw:0} }
+            if identify && spans.raw == 0 { return false }
+            let count = if identify { Kit.count(spans) } else { 1u64 }
+            for index in 0..count {
+                let at = 0u64
+                let stop = frames
+                let speaker = if name == "microphone" { "You" } else { "Remote audio" }
+                if identify {
+                    let span = Kit.at(spans,index)
+                    let first = start_time(span)
+                    let last = Kit.decimal(lookup(span,ns("end")))
+                    if first < 0.0 || last <= first || last > 3602.0 { return false }
+                    at = (first*16000.0).to_u64()
+                    if last*16000.0 < frames.to_f64() { stop = (last*16000.0).to_u64() }
+                    let label = Kit.integer(lookup(span,ns("speaker")))+1
+                    speaker = "Speaker ${label}"
+                }
+                while at < stop {
+                    let size = if stop-at < 400000 { stop-at } else { 400000u64 }
+                    let text = Obj {raw:Kit.fragment(host,track,at,size)}
+                    if text.raw == 0 { return false }
+                    if Kit.length(text) > 0 {
+                        segment(rows,name,speaker,shift+at.to_f64()/16000.0,shift+(at+size).to_f64()/16000.0,text)
+                        if !Kit.publish(host,rows,ns(markdown(host,rows))) { return false }
+                    }
+                    at += size
+                }
+            }
+        }
+        if Kit.count(rows) == 0 { return false }
+        if summary {
+            let transcript = markdown(host,rows)
+            let notes = meeting_notes(host,transcript)
+            if notes == "" { notes = "Summary unavailable." }
+            Kit.notes(host,ns("${notes}\n\n${transcript}"))
+        }
+        true
+    }
+}
+
+test "long meeting reductions never split a UTF-8 character" {
+    assert chunk_end("abc₹ end",0,4) == 3
+    assert chunk_end("abc₹ end",3,2500) == 10
+}
+
+@export("aura_notes_action")
+pub fn notes_action(host: u64, transcript: bool) -> u32 {
+    provide { Kit } {
+        if !transcript { return 1 }
+        let result = dialog(ns("Open meeting transcript").raw,ns("New summary sends the transcript to your OpenCode provider. Existing files are preserved.").raw,0,"Open notes|New summary|Cancel")
+        if Kit.flag(Obj {raw:host},ns("busy")) { return 0 }
+        if result == 1001 { return 2 }
+        if result == 1000 { return 1 }
+        0
+    }
+}
+
+@export("aura_regenerate")
+pub fn regenerate(host: u64, input: u64) -> bool {
+    provide { Kit } {
+        let job = Obj {raw:host}
+        let transcript = string_of(Obj {raw:input})
+        if transcript.trim() == "" { return false }
+        let notes = meeting_notes(job,transcript)
+        if notes == "" { return false }
+        Kit.notes(job,ns("${notes}\n\n${transcript}"))
+        true
+    }
+}
+
+// The recorder stop callback already owns a job. File pickers acquire one
+// here, after the modal loop has returned and before dispatching any work.
+@export("aura_meeting_job")
+pub fn meeting_job(address: u64, folder: u64, transcript: u64, recorded: bool) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        if !recorded {
+            if Kit.flag(app,ns("busy")) { return }
+            Kit.advance(app,4)
+        }
+        Kit.status(app,ns(if transcript == 0 { "Transcribing meeting" } else { "Generating summary" }))
+        Kit.processMeeting(app,Obj {raw:folder},transcript,Kit.read(app,ns("model")),Kit.read(app,ns("language")),Kit.flag(app,ns("diarize")),false)
+    }
+}

@@ -1,0 +1,41 @@
+namespace whisper
+priv extern service ASR {
+    fn mark(phase: i32) = "lab_mark"
+    fn plugins(path: std.ffi.CStr) = "ggml_backend_load_all_from_path"
+    fn devices() -> u64 = "ggml_backend_dev_count"
+    fn load(path: std.ffi.CStr) -> u64 = "lab_load"
+    fn decode(ctx: u64, @ptr pcm: [f32], n: i32) -> i32 = "lab_full"
+    fn count(ctx: u64) -> i32 = "whisper_full_n_segments"
+    fn text(ctx: u64, i: i32) -> u64 = "whisper_full_get_segment_text"
+    fn output(p: u64) -> i32 = "puts"
+    fn free(ctx: u64) = "whisper_free"
+    fn idle(n: u32) -> u32 = "sleep"
+}
+pub fn main() -> u8 {
+    let args = provide { std.sys.Host } { std.os.args() }
+    let warm = args.len() > 0 && args[0] == "warm"
+    provide { ASR } {
+        if warm { ASR.mark(0) }
+        let bytes = provide { std.sys.Host } {
+            try { std.sys.Fs.read("../.aurascribe/benchmarks/memory/fixture.wav")? } catch { std.sys.IoError { .. } => [] }
+        }
+        let clip_data = try { audio.decode_wav_mono(bytes.view_of())? } catch { audio.Error { .. } => { return 11 } }
+        if clip_data.sample_rate != 16000 || clip_data.samples.len() != 106000 { return 12 }
+        let pcm = clip_data.samples.view_of()
+        ASR.plugins(c"/opt/homebrew/opt/ggml/libexec")
+        if ASR.devices() == 0 { return 3 }
+        let ctx = ASR.load(c"../.aurascribe/blood/models/whisper/ggml-tiny.en.bin")
+        if ctx == 0 { return 1 }
+        if warm { ASR.mark(1) }
+        let count: u64 = if warm { 3 } else { 1 }
+        for i in 0..count {
+            if ASR.decode(ctx,pcm,106000) != 0 || ASR.count(ctx) <= 0 { ASR.free(ctx); return 2 }
+            for j in 0..ASR.count(ctx) { let _ = ASR.output(ASR.text(ctx,j)) }
+            if warm { ASR.mark(2) }
+        }
+        if warm { let _ = ASR.idle(1) }
+        ASR.free(ctx)
+        if warm { ASR.mark(3); let _ = ASR.idle(1); ASR.mark(4) }
+        0
+    }
+}

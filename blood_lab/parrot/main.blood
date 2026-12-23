@@ -1,0 +1,32 @@
+namespace parrot
+priv extern service PK {
+    fn load(name: std.ffi.CStr) -> u64 = "parakeet_capi_load"
+    fn error() -> u64 = "parakeet_capi_load_error"
+    fn decode(ctx: u64, path: std.ffi.CStr, decoder: i32) -> u64 = "parakeet_capi_transcribe_path"
+    fn last(ctx: u64) -> u64 = "parakeet_capi_last_error"
+    fn free(ctx: u64) = "parakeet_capi_free"
+    fn drop_text(text: u64) = "parakeet_capi_free_string"
+    fn print(text: u64) -> i32 = "puts"
+    fn threads(ctx: u64, backends: i32, threads: i32) -> i32 = "parakeet_capi_set_concurrency"
+}
+pub fn main() -> u8 {
+    provide { PK } {
+        let ctx = PK.load(c"../.aurascribe/models/gguf/parakeet_v3/parakeet-tdt-0.6b-v3-Q8_0.gguf")
+        if ctx == 0 {
+            let err = PK.error()
+            if err != 0 { let _ = PK.print(err) }
+            return 1
+        }
+        defer { PK.free(ctx) }
+        if PK.threads(ctx,1,2) != 0 { return 2 }
+        let text = PK.decode(ctx,c"../.aurascribe/benchmarks/memory/fixture.wav",0)
+        if text == 0 {
+            let err = PK.last(ctx)
+            if err != 0 { let _ = PK.print(err) }
+            return 3
+        }
+        let _ = PK.print(text)
+        PK.drop_text(text)
+        0
+    }
+}

@@ -1,0 +1,85 @@
+namespace aura
+
+fn recover_live(app: Obj, sent: str, text: str) needs { Kit } {
+    let skip = recovery(sent,text)
+    if skip > 0 { Kit.buffer(app,ns(text[skip..text.len()].clone()),300.0) }
+    Kit.finish(app,ns(if skip > 0 { "Use Paste last dictation for the remaining words." }
+        else { "Check your field before replacing it with Paste last dictation." }).raw)
+}
+
+// One dictionary per recording, owned by the main-queue delegate. Keep the
+// candidate separate from committed bytes until AX acknowledges the write.
+fn deliver_live(app: Obj, state: Obj, source: str, elapsed: i64) needs { Kit } {
+    let done = elapsed >= 0
+    if lookup(state,ns("pending")).raw != 0 {
+        if done {
+            Kit.save(state,ns(source),ns("queued"))
+            Kit.save(state,ns("${elapsed}"),ns("elapsed"))
+        }
+        return
+    }
+    let numbers = Kit.truth(lookup(state,ns("numbers")))
+    let text = source.clone()
+    if numbers {
+        let bytes = std.bytes.of_str(source)
+        let end = if done { bytes.len() } else { numeric_prefix(bytes) }
+        text = format_text(bytes[0..end])
+    }
+    let previous = field(state,"previous")
+    if !done && (text == "" || text == previous) { return }
+    let sent = field(state,"sent")
+    let end = stable(sent,previous,text,done)
+    Kit.save(state,ns(text),ns("previous"))
+    let failed = lookup(state,ns("failure")).raw != 0
+    let action = live_action(false,failed,done,end,sent.len())
+    if action == 0 { return }
+    let local = Kit.flag(app,ns("local"))
+    if done && !local { Kit.remember(app,ns(text)) }
+    if action == 2 {
+        if local {
+            Kit.revision(app,ns(text))
+            Kit.finish(app,0)
+        } else { recover_live(app,sent,text) }
+        return
+    }
+    if action == 3 { Kit.sound(app,ns("success")); Kit.finish(app,0); return }
+    let suffix = ns(text[sent.len()..end.to_u64()].clone())
+    let next = ns(text[0..end.to_u64()].clone())
+    if local {
+        if done { Kit.localResult(app,suffix,elapsed) }
+        else { Kit.appendLocal(app,suffix); Kit.save(state,next,ns("sent")) }
+    } else {
+        Kit.save(state,next,ns("pending"))
+        Kit.sendLive(app,suffix,done)
+    }
+}
+
+@export("aura_submit")
+pub fn submit(address: u64, storage: u64, input: [u8], elapsed: i64) {
+    provide { Kit } {
+        deliver_live(Obj {raw:address},Obj {raw:storage},std.text.from_utf8_lossy(input),elapsed)
+    }
+}
+
+@export("aura_ack")
+pub fn acknowledge(address: u64, storage: u64, done: bool, failed: bool) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        let state = Obj {raw:storage}
+        let next = field(state,"pending")
+        if next == "" { return }
+        Kit.remove(state,ns("pending"))
+        if failed { Kit.save(state,ns("failed"),ns("failure")) }
+        else { Kit.save(state,ns(next),ns("sent")) }
+        if done {
+            if failed { recover_live(app,field(state,"sent"),next) }
+            else { Kit.sound(app,ns("success")); Kit.finish(app,0) }
+            return
+        }
+        let queued = field(state,"queued")
+        if queued != "" {
+            Kit.remove(state,ns("queued"))
+            deliver_live(app,state,queued,Kit.integer(lookup(state,ns("elapsed"))))
+        }
+    }
+}

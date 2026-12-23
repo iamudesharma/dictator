@@ -1,0 +1,89 @@
+namespace aura
+
+// Fixed identifiers are shared with the pinned assets. Only speech models can
+// become the active recognizer. Helper models are available for optional jobs.
+@export("aura_catalog")
+pub fn catalog(mut dst: [u8]) -> u64 {
+    write_text("moonshine|nemotron|tiny.en|tiny|base|small|gemma",mut dst)
+}
+
+@export("aura_engine")
+pub fn engine(id: [u8]) -> u32 {
+    match std.text.from_utf8_lossy(id) {
+        "apple_speech" => 8
+        "gemma" => 1
+        "moonshine" | "nemotron" => 2
+        "tiny.en" | "tiny" | "base" | "small" => 3
+        "grammar" | "speakers" => 4
+        _ => 0
+    }
+}
+
+@export("aura_download")
+pub fn download_status(length: u64, expected: u64, available: u64, valid: bool) -> u32 {
+    if length == expected && valid { return 1 }
+    if length > expected || (length == expected && !valid) { return 2 }
+    if available <= 536870912 || available-536870912 < expected-length { return 3 }
+    0
+}
+
+test "helpers never replace the active model and resumes respect disk space" {
+    assert decode_route("apple_speech",true,false) == 8
+    assert engine("grammar") == 4 && engine("speakers") == 4
+    assert engine("nemotron") == 2 && engine("tiny.en") == 3
+    assert download_status(80,100,536870933,false) == 0
+    assert download_status(80,100,536870912,false) == 3
+    assert download_status(100,100,0,false) == 2
+    assert download_status(100,100,0,true) == 1
+}
+
+@export("aura_decode_route")
+pub fn decode_route(id: [u8], retained: bool, benchmark: bool) -> u32 {
+    if retained && !benchmark && std.text.from_utf8_lossy(id) == "moonshine" { return 5 }
+    engine(id)
+}
+
+test "retention cannot affect isolated benchmarks or other backends" {
+    assert decode_route("moonshine",true,false) == 5
+    assert decode_route("moonshine",true,true) == 2
+    assert decode_route("nemotron",true,false) == 2
+}
+
+// HTTP 200 replaces a partial file. Only a response covering the requested
+// suffix may be appended. Final publication also requires the pinned digest.
+@export("aura_range")
+pub fn range_action(code: u32, have: u64, size: u64, header: [u8]) -> u32 {
+    if size == 0 || have >= size { return 0 }
+    if code == 200 { return 1 }
+    if code != 206 { return 0 }
+    let end = size-1
+    if std.text.from_utf8_lossy(header) == "bytes ${have}-${end}/${size}" { return 2 }
+    0
+}
+
+test "interrupted transfer never appends the wrong range" {
+    assert range_action(200,4,10,"") == 1
+    assert range_action(206,4,10,"bytes 4-9/10") == 2
+    assert range_action(206,4,10,"bytes 2-9/10") == 0
+    assert range_action(206,4,10,"bytes 4-9/12") == 0
+    assert range_action(403,0,10,"") == 0
+}
+
+// A separate CLI isolates newer model formats from the tuned Parakeet worker.
+// Imported Cohere 2 and Granite files share the same routing as catalog files.
+@export("aura_hex_runtime")
+pub fn hex_runtime(id: [u8], architecture: [u8]) -> bool {
+    let arch = std.text.from_utf8_lossy(architecture)
+    if arch == "cohere_v2" || arch == "granite_speech5_ctc" { return true }
+    match std.text.from_utf8_lossy(id) {
+        "orukeet" | "fluid_speech_pro" | "kb_whisper_medium" | "qwen3_asr_1_7b" => true
+        _ => false
+    }
+}
+
+test "new catalogs and imports use the matching CLI without changing prior model routes" {
+    assert hex_runtime("import","cohere_v2") && hex_runtime("granite_speech_5","granite_speech5_ctc")
+    assert hex_runtime("orukeet","parakeet") && hex_runtime("fluid_speech_pro","parakeet")
+    assert hex_runtime("kb_whisper_medium","whisper") && hex_runtime("qwen3_asr_1_7b","qwen3_asr")
+    assert !hex_runtime("parakeet_v3","parakeet") && !hex_runtime("cohere","cohere_asr")
+}

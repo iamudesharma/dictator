@@ -1,0 +1,135 @@
+namespace aura
+
+fn version(source: str) -> Vec<u64> {
+    let text = if source.starts_with("v") { source[1..source.len()].clone() } else { source.clone() }
+    let parts: Vec<u64> = []
+    for token in text.split(".") {
+        if token.len() == 0 || token.len() > 9 { return [] }
+        let n = 0u64
+        for digit in std.bytes.of_str(token) {
+            if digit < '0' || digit > '9' { return [] }
+            n = n*10+digit.to_u64()-48
+        }
+        parts.push(n)
+    }
+    parts
+}
+
+fn newer(tag: str, current: str) -> bool {
+    let offered = version(tag)
+    let installed = version(current)
+    if offered.len() != 3 || installed.len() != 3 { return false }
+    for i in 0..3u64 {
+        if offered[i] != installed[i] { return offered[i] > installed[i] }
+    }
+    false
+}
+
+fn asset(tag: str, name: str, url: str, hash: str, size: i64) -> bool {
+    if size <= 0 || size >= 500000000 || !name.starts_with("AuraScribe-Native-") || !name.ends_with(".dmg") { return false }
+    if hash.len() != 71 || !hash.starts_with("sha256:") { return false }
+    for c in std.bytes.of_str(hash[7..71]) {
+        if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') { return false }
+    }
+    for c in std.bytes.of_str(name) {
+        if !identifier(c) && c != '-' && c != '.' { return false }
+    }
+    url == "https://github.com/iamudesharma/dictator/releases/download/${tag}/${name}"
+}
+
+@export("aura_release")
+pub fn release(data: u64) -> bool {
+    provide { Kit } {
+        let row = Obj {raw:data}
+        let tag = field(row,"tag")
+        let size = lookup(row,ns("size"))
+        if size.raw == 0 || Kit.truth(lookup(row,ns("draft"))) || Kit.truth(lookup(row,ns("preview"))) { return false }
+        newer(tag,field(row,"current")) && asset(tag,field(row,"name"),field(row,"url"),field(row,"digest"),Kit.integer(size))
+    }
+}
+
+@export("aura_install_now")
+pub fn install_now(host: u64, action: u32) -> bool {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        action == 3 && Kit.flag(app,ns("updates")) && Kit.flag(app,ns("autoFetch")) && Kit.flag(app,ns("autoInstall")) &&
+            !Kit.flag(app,ns("busy")) && !Kit.flag(app,ns("download")) && !Kit.flag(app,ns("visible"))
+    }
+}
+
+@export("aura_model_ready")
+pub fn model_ready(host: u64, id: [u8]) {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        let name = std.text.from_utf8_lossy(id)
+        if engine(id) != 4 {
+            Kit.save(Kit.defaults(Kit.preferences()),ns(name),ns("model"))
+            if name != "moonshine" { Kit.invoke(app,ns("releaseWorker")) }
+            else if Kit.flag(app,ns("preload")) { Kit.invoke(app,ns("preloadWorker")) }
+        }
+        Kit.status(app,ns("Ready"))
+        Kit.invoke(app,ns("redraw"))
+    }
+}
+
+@export("aura_model_consent")
+pub fn model_consent(host: u64, title: u64, size: u64) -> bool {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        let name = string_of(Obj {raw:title})
+        let info = "${(size+999999)/1000000} MB from Hugging Face. Files are verified and saved inside this project."
+        if dialog(ns("Download ${name}?").raw,ns(info).raw,0,"Download|Cancel") != 1000 ||
+            Kit.flag(app,ns("busy")) || Kit.flag(app,ns("download")) { return false }
+        Kit.status(app,ns("Downloading ${name}"))
+        true
+    }
+}
+
+test "release checks use numeric versions and exact Blood asset locations" {
+    assert newer("v1.10.0","1.9.2")
+    assert !newer("v2.0.1-beta","1.9.2") && !newer("v2.1.3","2.1.3")
+    let name = "AuraScribe-Native-2.0.1.dmg"
+    let url = "https://github.com/iamudesharma/dictator/releases/download/v2.0.1/${name}"
+    let digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    assert asset("v2.0.1",name,url,digest,12345)
+    assert !asset("v2.0.0",name,url,digest,12345)
+    assert !asset("v2.0.1",name,url,"missing",12345)
+    assert !asset("v2.0.1","AuraScribe.dmg",url,digest,12345)
+}
+
+@export("aura_offer")
+pub fn offer(address: u64, manual: bool, file: u64) -> u32 {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        if file == 0 {
+            if manual { let _ = dialog(ns("Software update").raw,ns("No newer verified Blood asset found in the latest release.").raw,0,"OK") }
+            return 0
+        }
+        let name = string_of(Obj {raw:file})
+        if !manual && !Kit.flag(app,ns("updates")) { return 0 }
+        let action = update_action(manual,Kit.flag(app,ns("autoFetch")),Kit.flag(app,ns("autoInstall")),Kit.flag(app,ns("busy")) || Kit.flag(app,ns("download")))
+        if action == 0 { Kit.status(app,ns("Update available · ${name}")); return 0 }
+        if manual && dialog(ns("Download ${name}?").raw,ns("You can choose when to install after verification.").raw,0,"Download|Cancel") != 1000 { return 0 }
+        action
+    }
+}
+
+@export("aura_downloaded")
+pub fn downloaded(address: u64, action: u32, file: u64) {
+    provide { Kit } {
+        let app = Obj {raw:address}
+        if action == 1 {
+            Kit.revealUpdate(app,Obj {raw:file})
+            let _ = dialog(ns("Verified download saved").raw,ns("Choose Install signed update when idle.").raw,0,"OK")
+        } else if install_now(address,action) {
+            Kit.applyUpdate(app,Obj {raw:file})
+        } else {
+            Kit.status(app,ns("Verified update downloaded"))
+        }
+    }
+}
+
+@export("aura_newer")
+pub fn newer_bundle(candidate: [u8], installed: [u8]) -> bool {
+    newer(std.text.from_utf8_lossy(candidate),std.text.from_utf8_lossy(installed))
+}

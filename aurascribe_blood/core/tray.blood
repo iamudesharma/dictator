@@ -1,0 +1,103 @@
+namespace aura
+
+fn Screen.item(s: Screen, title: str, key: str, active: bool) needs { Kit } {
+    let v = Kit.item(s.root,ns(title),Kit.selector(c"bloodClick:"),ns(if key == "quit" { "q" } else { "" }))
+    Kit.target(v,s.host)
+    Kit.identify(v,ns(key))
+    Kit.enabled(v,active)
+}
+fn Screen.divider(s: Screen) needs { Kit } {
+    Kit.append(s.root,Kit.separator(Kit.menuItem()))
+}
+fn Screen.info(s: Screen, key: str) needs { Kit } {
+    let v = Kit.item(s.root,Kit.read(s.host,ns(key)),0,ns(""))
+    Kit.enabled(v,false)
+}
+
+@export("aura_menu")
+pub fn menu(root: u64, host: u64, models: u64, phase: u32) {
+    provide { Kit } {
+        let s = Screen {root:Obj {raw:root},host:Obj {raw:host}}
+        let meeting = Kit.flag(s.host,ns("meeting"))
+        let filter = Kit.flag(s.host,ns("filtering"))
+        let ready = phase == 0 && !meeting && !filter
+        let last = Kit.flag(s.host,ns("last"))
+        let download = Kit.flag(s.host,ns("download"))
+        s.info("heading")
+        s.info("status")
+        s.divider()
+        if phase == 1 {
+            s.item("Stop and transcribe","stop",true)
+        } else {
+            s.item("Start dictation","startNormal",ready)
+            s.item("Start raw dictation","startRaw",ready)
+        }
+        if phase == 1 || Kit.flag(s.host,ns("worker")) { s.item("Cancel","cancel",true) }
+        s.item("Paste last dictation","paste",last && ready)
+        s.item("Copy last dictation","copyLast",last)
+        s.divider()
+        let row = Kit.item(s.root,Kit.read(s.host,ns("modelTitle")),0,ns(""))
+        Kit.submenu(row,Obj {raw:models})
+        Kit.enabled(row,ready && !download)
+        if download { s.item("Cancel download","cancelDownload",true) }
+        s.item("Dictation setup…","guide",ready)
+        s.item("Test dictation…","practice",ready)
+        s.item("Transform selection…","smartCommand",ready)
+        s.item("Benchmark WAV…","benchmark",ready)
+        s.item("Settings…","settings",true)
+        s.item("Global shortcuts…","assignShortcut",ready)
+        s.item("Model for current keyboard…","keyboardModel",ready)
+        s.item("Import Flutter preferences…","migrate",ready)
+        s.item("History…","history",true)
+        s.divider()
+        s.item(if meeting { "Stop meeting and transcribe" } else { "Record meeting…" },"toggleMeeting",ready || meeting)
+        s.item("Capture region and read text…","captureText",ready)
+        s.item(if filter { "Stop voice filter" } else { "Start voice filter" },"toggleFilter",ready || filter)
+        s.item("Open virtual microphone installer…","installer",ready)
+        s.item("Show local files","reveal",true)
+        s.item("Export diagnostics","diagnostics",true)
+        s.item("Check for updates…","manualCheck",!Kit.flag(s.host,ns("checking")))
+        s.item("Install signed update…","update",ready && !download)
+        s.divider()
+        s.item("Quit AuraScribe Blood","quit",!meeting)
+    }
+}
+
+@export("aura_model_item")
+pub fn model_item(root: u64,host: u64,id: [u8],name: [u8],available: bool,selected: bool) {
+    provide { Kit } {
+        let s = Screen {root:Obj {raw:root},host:Obj {raw:host}}
+        if id.len() == 0 {
+            s.item("Import GGUF…","importGGUF",true)
+            s.divider()
+        } else {
+            let title = std.text.from_utf8_lossy(name)
+            if !available { title.push("  ↓") }
+            let v = Kit.item(s.root,ns(title),Kit.selector(c"selectModel:"),ns(""))
+            Kit.target(v,s.host)
+            Kit.data(v,ns(std.text.from_utf8_lossy(id)))
+            Kit.state(v,if selected { 1 } else { 0 })
+        }
+    }
+}
+
+// An accessory application still needs a responder-chain Edit menu for
+// Command-C/V, selection and undo in its own text views and secure fields.
+fn editing(app: Obj) needs { Kit } {
+    let main = Kit.auto(Kit.create(Kit.menuClass()))
+    let root = Kit.item(main,ns("AuraScribe Blood"),0,ns(""))
+    let actions = Kit.auto(Kit.create(Kit.menuClass()))
+    let _ = Kit.item(actions,ns("Quit AuraScribe Blood"),Kit.selector(c"terminate:"),ns("q"))
+    Kit.submenu(root,actions)
+    let entry = Kit.item(main,ns("Edit"),0,ns(""))
+    let edit = Kit.auto(Kit.create(Kit.menuClass()))
+    let _ = Kit.item(edit,ns("Undo"),Kit.selector(c"undo:"),ns("z"))
+    let _ = Kit.item(edit,ns("Redo"),Kit.selector(c"redo:"),ns("Z"))
+    Kit.append(edit,Kit.separator(Kit.menuItem()))
+    let _ = Kit.item(edit,ns("Cut"),Kit.selector(c"cut:"),ns("x"))
+    let _ = Kit.item(edit,ns("Copy"),Kit.selector(c"copy:"),ns("c"))
+    let _ = Kit.item(edit,ns("Paste"),Kit.selector(c"paste:"),ns("v"))
+    let _ = Kit.item(edit,ns("Select All"),Kit.selector(c"selectAll:"),ns("a"))
+    Kit.submenu(entry,edit)
+    Kit.mainMenu(app,main)
+}

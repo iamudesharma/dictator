@@ -1,0 +1,81 @@
+namespace aura
+
+fn clean_reply(raw: str, original: str, grammar: bool) -> str {
+    let out = raw.trim()
+    if out.starts_with("```") && out.ends_with("```") && out.len() >= 6 {
+        out = out[3..out.len()-3].trim()
+        if out.starts_with("text\n") { out = out[5..out.len()].trim() }
+        if out.starts_with("markdown\n") { out = out[9..out.len()].trim() }
+    }
+    for iteration in 0..3 {
+        if out.len() >= 2 && ((out.starts_with("\"") && out.ends_with("\"")) || (out.starts_with("'") && out.ends_with("'"))) {
+            out = out[1..out.len()-1].trim()
+        }
+        for prefix in ["here is the ","here's the ","below is the ","the following is the ","summary:","key points:","bullet points:","translation:","output:","result:","answer:","rewritten text:","corrected text:","summarized text:"] {
+            if std.text.lower(out).starts_with(prefix) { out = out[prefix.len()..out.len()].trim() }
+        }
+    }
+    let lines: Vec<str> = []
+    for line in out.split("\n") {
+        let lower = std.text.lower(line.trim())
+        if lines.len() > 0 && (lower.starts_with("let me know") || lower.starts_with("hope this helps") ||
+            lower.starts_with("if you need") || lower.starts_with("if you want") || lower.starts_with("feel free to")) { break }
+        lines.push(line.clone())
+    }
+    out = std.text.join(lines,"\n").trim()
+    if out.len() >= 2 && out.starts_with("\"") && out.ends_with("\"") { out = out[1..out.len()-1].trim() }
+    if grammar {
+        let lower = std.text.lower(out)
+        for phrase in ["already correct","already grammatically correct","grammar is correct","grammar is already",
+            "no changes needed","no changes required","no correction","nothing to change","text is fine",
+            "looks good as is","does not need","doesn't need"] {
+            if std.text.contains(lower,phrase) { return original.clone() }
+        }
+        if out.len() == 0 { return original.clone() }
+    }
+    out
+}
+
+@export("aura_reply")
+pub fn reply(kind: u32, raw: [u8], source: [u8], mut dst: [u8]) -> u64 {
+    let answer = std.text.from_utf8_lossy(raw)
+    if kind == 0 { return write_text(answer.trim(),mut dst) }
+    write_text(clean_reply(answer,std.text.from_utf8_lossy(source),kind == 1),mut dst)
+}
+
+@export("aura_selected")
+pub fn selected(host: u64, text: u64) {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        if text == 0 || string_of(Obj {raw:text}).trim() == "" {
+            Kit.finish(app,ns("Select text in an editor first.").raw)
+            return
+        }
+        let options = items()
+        let commands = bytes_of(Kit.read(app,ns("commands")))
+        let kind = command(commands.view_of(),Kit.read(app,ns("lastCommand")).raw,options.raw)
+        if kind == 0 { Kit.finish(app,0); return }
+        let arg = Kit.at(options,0)
+        if (kind == 2 || kind == 4) && string_of(arg).trim() == "" {
+            Kit.finish(app,ns("Enter an instruction or target language.").raw)
+            return
+        }
+        if kind == 4 { Kit.save(Kit.defaults(Kit.preferences()),arg,ns("lastCommand")) }
+        Kit.transformSelection(app,kind,Obj {raw:text},arg)
+    }
+}
+
+@export("aura_transformed")
+pub fn transformed(host: u64, text: u64) {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        Kit.buffer(app,Obj {raw:text},300.0)
+        Kit.invoke(app,ns("replacePinnedSelection"))
+    }
+}
+
+test "smart commands omit model framing and grammar metadata" {
+    assert clean_reply("Here is the summary: \"Hello\"\nLet me know if you need more.","",false) == "Hello"
+    assert clean_reply("No changes needed.","Café",true) == "Café"
+    assert clean_reply("Output: हिन्दी","",false) == "हिन्दी"
+}

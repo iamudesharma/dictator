@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>AuraNative</string>
+	<key>CFBundleIconFile</key>
+	<string>Aura.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.aurascribe.native.blood</string>
+	<key>CFBundleName</key>
+	<string>AuraScribe Native</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.3.4</string>
+	<key>CFBundleVersion</key>
+	<string>9</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.5</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Record Mac audio in meetings and screen recordings you choose to capture.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Pause and resume playing browser media when you enable Pause browser media.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Transcribe speech on this Mac when you select Apple Speech.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate privately or include your voice in a local meeting.</string>
+</dict>
+</plist>

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../history/history_service.dart';
 import '../output/output_pipeline.dart';
 import '../output/spoken_text.dart';
+import '../output/spoken_format.dart';
 import '../meetings/meeting_service.dart';
 import '../capture/annotation_service.dart';
 import '../updates/update_service.dart';
@@ -36,6 +37,7 @@ import '../settings/settings_service.dart';
 enum AppView {
   settings,
   smartCommands,
+  guide,
 }
 
 /// Central state machine for the dictation loop.
@@ -53,6 +55,18 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
 
   DictationState _state = DictationState.idle;
   String? _lastTranscript;
+  Timer? _recoveryExpiry;
+  bool _textReady = false;
+  String? guideResult;
+  bool guideSent = false;
+  String get guideShortcut => _settings.holdShortcut &&
+          _settings.hotkeyType >= 2
+      ? 'Hold ${_tray.shortcutLabel.replaceFirst("Hold ", "")} while speaking, then release'
+      : 'Press ${_tray.shortcutLabel.replaceFirst("Hold ", "")} to start and again to finish';
+  bool guideAttempt = false;
+  bool _formatSession = false;
+  Future<bool> checkMicrophone({bool request = false}) =>
+      _audio.checkMicrophone(request: request);
   String? _errorMessage;
   bool _usedFallback = false;
 
@@ -398,7 +412,8 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
   }
 
   Future<void> pasteLast() async {
-    if (_lastTranscript == null || !isAvailable) return;
+    final text = _lastTranscript;
+    if (text == null || !isAvailable) return;
     _setState(DictationState.inserting);
     try {
       await _accessibility.captureDictationTarget();
@@ -408,7 +423,8 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
       _accessibility.terminalPaste =
           _terminalSession || _settings.terminalPaste;
       _accessibility.restoreClipboard = _settings.restoreClipboard;
-      await _accessibility.insertText(_lastTranscript!);
+      await _accessibility.insertText(text, explicitPaste: true);
+      _textReady = false;
       _setState(DictationState.idle);
     } catch (e) {
       _setError('Text insertion failed: $e');
@@ -448,8 +464,21 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
     }
   }
 
-  Future<void> _remember(String text) async {
+  void _buffer(String text) {
+    _recoveryExpiry?.cancel();
     _lastTranscript = text;
+    _tray.hasTranscript = text.isNotEmpty;
+    _recoveryExpiry = Timer(const Duration(minutes: 5), () {
+      _lastTranscript = null;
+      _textReady = false;
+      _tray.hasTranscript = false;
+      _tray.updateState(_state);
+      notifyListeners();
+    });
+  }
+
+  Future<void> _remember(String text) async {
+    _buffer(text);
     if (_settings.historyEnabled) {
       try {
         HistoryService.instance.retentionDays = _settings.historyRetentionDays;
@@ -511,6 +540,12 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
         _state == DictationState.error) {
       _historyAudio = null;
       _rawSession = raw;
+      _textReady = false;
+      if (_currentView == AppView.guide) {
+        guideAttempt = true;
+        guideResult = null;
+        guideSent = false;
+      }
       _cancelStarting = false;
       _audioLevel = 0;
       _liveTranscript = '';
@@ -554,6 +589,11 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
           await _transcription.switchEngine(SttEngine.values.byName(mapped));
         }
       }
+      _formatSession = !raw &&
+          _settings.formatSpokenNumbers &&
+          (_settings.language == 'en' ||
+              {SttEngine.moonshine, SttEngine.nemotron}
+                  .contains(_transcription.activeEngine));
       // Streaming engines need their decoder before PCM arrives. GGUF uses
       // a complete WAV: prepare after capture starts, behind the same model
       // lease, and join preparation before final transcription.
@@ -596,7 +636,11 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
   Map<String, Object> get _indicatorData => {
         'top': _settings.indicatorAtTop,
         'notch': _settings.notchIndicator,
-        'phase': _preparing ? 'preparing' : _state.name,
+        'phase': _preparing
+            ? 'preparing'
+            : (_state == DictationState.error && _textReady
+                ? 'textReady'
+                : _state.name),
         'accessibilityLabel': _preparing
             ? tr('Preparing')
             : _state == DictationState.recording
@@ -660,8 +704,10 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
               _transcription
                   .addAudioChunk(Uint8List.sublistView(chunk, 0, accepted));
             }
-            _liveTranscript = _transcription.getLiveTranscript();
-            if (dictationMode == DictationMode.liveTyping) {
+            final partial = _transcription.getLiveTranscript();
+            final changed = partial != _liveTranscript;
+            _liveTranscript = partial;
+            if (changed && dictationMode == DictationMode.liveTyping) {
               _enqueueLiveTypingDelta(
                 _liveTranscript,
                 finalizedFallback: _transcription.getFinalizedTranscript(),
@@ -906,14 +952,25 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
     }
 
     if (dictationMode == DictationMode.liveTyping) {
-      _enqueueLiveTypingDelta(
-        transcript.trim(),
-        finalizedFallback: transcript.trim(),
-      );
-      await _remember(transcript);
+      final formatted = _formatSession
+          ? SpokenFormat.format(transcript.trim())
+          : transcript.trim();
+      _liveInserter.enqueue(formatted);
+      await _remember(formatted);
       try {
         await _liveInserter.finish();
+        if (_liveInserter.inserted != formatted) {
+          _textReady = true;
+          _setError(
+              'Recognition revised earlier words. Select the previous dictation and use Paste last dictation to replace it.');
+          return;
+        }
       } catch (e) {
+        final committed = _liveInserter.inserted;
+        if (committed.isNotEmpty && formatted.startsWith(committed)) {
+          _buffer(formatted.substring(committed.length));
+        }
+        _textReady = true;
         _setError('Text insertion failed: $e');
         return;
       }
@@ -940,6 +997,7 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
       cleaned = transcript;
     }
     if (!_rawSession) {
+      if (_formatSession) cleaned = SpokenFormat.format(cleaned);
       cleaned = _settings.applyReplacements(cleaned);
       try {
         cleaned = await OutputProcessor(_grammar.transform)
@@ -978,6 +1036,7 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
         );
       }
     } catch (e, st) {
+      _textReady = true;
       debugPrint('[AuraScribe] ❌ Insert exception: $e\n$st');
       _setError('Text insertion failed: $e');
       return;
@@ -1112,9 +1171,9 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
     }
   }
 
-  Future<void> showSettings() async {
+  Future<void> showSettings({bool guide = false}) async {
     if (_indicatorVisible) await _hideHudOnlyWindow();
-    _currentView = AppView.settings;
+    _currentView = guide ? AppView.guide : AppView.settings;
     _selectedTextToProcess = null;
     notifyListeners();
 
@@ -1134,6 +1193,15 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
     ActivityLog.instance.add('dictation state',
         model: _transcription.modelLabel, state: newState.name);
     _feedbackTimer?.cancel();
+    if (newState == DictationState.idle && guideAttempt) {
+      guideSent = _state == DictationState.inserting ||
+          (_state == DictationState.transcribing &&
+              _liveInserter.inserted.isNotEmpty);
+      guideResult = guideSent
+          ? 'Insertion sent. Did the words appear in your chosen field?'
+          : 'No text was sent. Check the microphone and try a longer phrase.';
+      guideAttempt = false;
+    }
     if (newState == DictationState.idle) {
       _transcriptDestination = null;
       unawaited(_accessibility.releaseDictationTarget());
@@ -1156,7 +1224,11 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
       });
 
   void _enqueueLiveTypingDelta(String liveText, {String? finalizedFallback}) {
-    _liveInserter.enqueue(liveText, finalizedFallback: finalizedFallback);
+    _liveInserter.enqueue(
+        _formatSession ? SpokenFormat.stablePrefix(liveText) : liveText,
+        finalizedFallback: _formatSession && finalizedFallback != null
+            ? SpokenFormat.stablePrefix(finalizedFallback)
+            : finalizedFallback);
   }
 
   void _setError(String msg) {
@@ -1170,6 +1242,10 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
     _preparing = false;
     _state = DictationState.error;
     _errorMessage = msg;
+    if (guideAttempt) {
+      guideResult = msg;
+      guideAttempt = false;
+    }
     _tray.updateState(DictationState.error);
     _syncIndicator();
     SoundService.playError();
@@ -1189,6 +1265,7 @@ class DictationOrchestrator extends ChangeNotifier with WindowListener {
   void dispose() {
     windowManager.removeListener(this);
     _disposing = true;
+    _recoveryExpiry?.cancel();
     settingsTreeVisible.dispose();
     _transcription.memory?.setActive(this, false);
     unawaited(_pcmSpool?.dispose());

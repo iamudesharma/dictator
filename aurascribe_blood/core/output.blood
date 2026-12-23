@@ -1,0 +1,184 @@
+namespace aura
+
+fn letter(b: u8) -> bool {
+    let c = std.text.ascii_lower(b)
+    c >= 'a' && c <= 'z'
+}
+
+fn word(src: [u8], at: u64, mut end: u64) -> str {
+    let bytes = std.bytes.Bytes.with_capacity(24)
+    end = at
+    while end < src.len() && letter(src[end]) {
+        bytes.push_byte(std.text.ascii_lower(src[end]))
+        end += 1
+    }
+    std.text.from_utf8_lossy(bytes.view_of())
+}
+
+fn value(w: str) -> u64 {
+    match w {
+        "zero" => 0
+        "one" => 1
+        "two" => 2
+        "three" => 3
+        "four" => 4
+        "five" => 5
+        "six" => 6
+        "seven" => 7
+        "eight" => 8
+        "nine" => 9
+        "ten" => 10
+        "eleven" => 11
+        "twelve" => 12
+        "thirteen" => 13
+        "fourteen" => 14
+        "fifteen" => 15
+        "sixteen" => 16
+        "seventeen" => 17
+        "eighteen" => 18
+        "nineteen" => 19
+        "twenty" => 20
+        "thirty" => 30
+        "forty" => 40
+        "fifty" => 50
+        "sixty" => 60
+        "seventy" => 70
+        "eighty" => 80
+        "ninety" => 90
+        "hundred" => 100
+        "thousand" => 1000
+        "lakh" => 100000
+        "million" => 1000000
+        "crore" => 10000000
+        "billion" => 1000000000
+        _ => 1000000001
+    }
+}
+
+fn next_word(src: [u8], at: u64, mut end: u64) -> str {
+    let i = at
+    while i < src.len() && (src[i] == ' ' || src[i] == '-') { i += 1 }
+    word(src, i, mut end)
+}
+
+fn format_text(src: [u8]) -> str {
+    let out = std.bytes.Bytes.with_capacity(src.len())
+    let at = 0u64
+    while at < src.len() {
+        if !letter(src[at]) { out.push_byte(src[at]); at += 1; continue }
+        let end = at
+        let first = word(src, at, mut end)
+        let tail = end
+        let second = next_word(src, end, mut tail)
+        let neg = first == "negative" && value(second) < 100
+        let group = if neg { value(second) } else { value(first) }
+        if group >= 100 {
+            let symbol = match "${first} ${second}" {
+                "at sign" | "at symbol" => "@"
+                "plus sign" | "plus symbol" => "+"
+                "hash sign" | "hash symbol" | "number sign" => "#"
+                "forward slash" => "/"
+                "question mark" => "?"
+                "exclamation mark" | "exclamation point" => "!"
+                "minus sign" => "-"
+                "equal sign" | "equals sign" => "="
+                "dollar sign" | "dollar symbol" => "$"
+                "percent sign" => "%"
+                _ => ""
+            }
+            if symbol != "" {
+                if symbol == "?" || symbol == "!" {
+                    if out.len() > 0 && out.view_of()[out.len()-1] == ' ' { out.resize(out.len()-1, 0) }
+                    if tail < src.len() && src[tail] == '.' { tail += 1 }
+                }
+                out.push_str(symbol)
+                at = tail
+                continue
+            }
+            match first {
+                "ampersand" => out.push_byte('&')
+                "underscore" => out.push_byte('_')
+                "asterisk" => out.push_byte('*')
+                "backslash" => out.push_byte('\\')
+                "plus" | "minus" | "equals" => {
+                    if at >= 2 && src[at-2] >= '0' && src[at-2] <= '9' || value(second) < 100 && out.len() >= 2 && out.view_of()[out.len()-2] >= '0' && out.view_of()[out.len()-2] <= '9' {
+                        out.push_str(if first == "plus" { "+" } else if first == "minus" { "-" } else { "=" })
+                    } else { out.push_bytes(src[at..end]) }
+                }
+                _ => out.push_bytes(src[at..end])
+            }
+            at = end
+            continue
+        }
+        if neg { end = tail }
+        let total = 0u64
+        let limit = 1000000001u64
+        let digits = std.bytes.Bytes.with_capacity(16)
+        let unit = group >= 20
+        let small = false
+        while end < src.len() {
+            let w = next_word(src, end, mut tail)
+            let n = value(w)
+            if w == "and" && small {
+                let after = tail
+                n = value(next_word(src, after, mut tail))
+                if n >= 100 { break }
+            }
+            if n < 10 && group < 10 && total == 0 && !small {
+                digits.push_u64(group)
+                group = n
+            } else if digits.len() > 0 { break }
+            else if n == 100 && group > 0 && group < 10 {
+                group *= 100
+                small = true
+                unit = false
+            } else if n >= 1000 && n < limit && group > 0 {
+                total += group * n
+                limit = n
+                group = 0
+                small = true
+                unit = false
+            } else if (small && n < 100) || (unit && n < 10) {
+                group += n
+                small = false
+                unit = n >= 20
+            } else { break }
+            end = tail
+        }
+        digits.push_u64(total + group)
+        if next_word(src, end, mut tail) == "point" {
+            let pos = tail
+            let dot = false
+            while pos < src.len() {
+                let n = value(next_word(src, pos, mut tail))
+                if n > 9 { break }
+                if !dot { digits.push_byte('.'); dot = true }
+                digits.push_u64(n)
+                end = tail
+                pos = tail
+            }
+        }
+        if neg { out.push_byte('-') }
+        match next_word(src, end, mut tail) {
+            "dollar" | "dollars" => { out.push_byte('$'); end = tail }
+            "rupee" | "rupees" => { out.push_str("₹"); end = tail }
+            "percent" => { digits.push_byte('%'); end = tail }
+            _ => {}
+        }
+        out.push_bytes(digits.view_of())
+        at = end
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+test "spoken output" {
+    assert format_text("zero zero five nine") == "0059"
+    assert format_text("It is twenty-five percent.") == "It is 25%."
+    assert format_text("two million three hundred and forty thousand six hundred and one") == "2340601"
+    assert format_text("negative three point zero five") == "-3.05"
+    assert format_text("two lakh fifty thousand rupees") == "₹250000"
+    assert format_text("two plus three equals five") == "2 + 3 = 5"
+    assert format_text("Why question mark.") == "Why?"
+    assert format_text("one and two") == "1 and 2"
+    assert format_text("at sign plus sign ampersand") == "@ + &"
+}

@@ -1,0 +1,73 @@
+namespace aura
+
+fn matches_settings(index: u64, term: str) -> bool {
+    let keywords = [
+        "shortcut hotkey accessibility permission microphone sound volume silence duck login binding option",
+        "engine model language import gguf keyboard memory preload benchmark",
+        "processing pipeline profiles application site clipboard restore paste numbers script typing",
+        "replacements names spelling hints glossary",
+        "dictation search raw retention stats recent copy",
+        "storage data models files clear",
+        "opencode rewrite translation grammar command selection",
+        "diarization speaker audio import system meeting echo notes summary",
+        "noise gate virtual input preview driver gain",
+        "screenshot image copy text ocr markup pin annotate timer retina",
+        "download release version signed install",
+        "preview test latency diagnostics benchmark",
+        "movie video fps codec quality drawing screen record",
+        "filler words autocorrection spelling punctuation formatting spacing pauses media repeats browser clipboard live transcript"
+    ]
+    if index >= keywords.len() { return false }
+    let title = std.text.lower(pages()[index])
+    let haystack = "${title} ${keywords[index]}"
+    for word in std.text.lower(term.trim()).split(" ") {
+        if word != "" && !std.text.contains(haystack,word) { return false }
+    }
+    true
+}
+
+fn find_settings(host: Obj) needs { Kit } {
+    let input = Kit.auto(Kit.init(Kit.alloc(Kit.field()),rect(0.0,0.0,340.0,28.0)))
+    Kit.placeholder(input,ns("Try microphone, history or screenshot"))
+    if dialog(ns("Find a setting").raw,ns("Search by name or feature.").raw,input.raw,"Find|Cancel") != 1000 { return }
+    let query = string_of(Kit.contents(input))
+    let matches: Vec<u32> = []
+    let names = pages()
+    let titles = items()
+    for i in 0..names.len() {
+        if matches_settings(i,query) {
+            matches.push(i.to_u32())
+            Kit.collect(titles,ns(names[i]))
+        }
+    }
+    if matches.len() == 0 { Kit.notice(host,ns("No matching settings.")); return }
+    let index = 0i64
+    if matches.len() > 1 {
+        let list = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),rect(0.0,0.0,340.0,30.0)))
+        Kit.options(list,titles)
+        if dialog(ns("Matching settings").raw,ns(query).raw,list.raw,"Open|Cancel") != 1000 { return }
+        index = Kit.index(list)
+    }
+    if index >= 0 && index.to_u64() < matches.len() { Kit.showPage(host,matches[index.to_u64()]) }
+}
+
+fn history_stats(host: Obj) needs { Kit } {
+    let rows = Obj {raw:Kit.history(host)}
+    let count = count_of(rows)
+    let words = 0u64
+    let originals = 0u64
+    for i in 0..count {
+        let row = Kit.at(rows,i)
+        if field(row,"raw") != "" { originals += 1 }
+        for token in std.text.replace(field(row,"text"),"\n"," ").split(" ") {
+            if token.trim() != "" { words += 1 }
+        }
+    }
+    let _ = dialog(ns("Saved dictations").raw,ns("${count} saved entries · ${words} space-separated words\n${originals} original transcripts available\n\nCounts cover retained history only.").raw,0,"Close")
+}
+
+test "settings search matches aliases and rejects unrelated pages" {
+    assert matches_settings(9,"ScreenShot") && matches_settings(1,"speech memory")
+    assert matches_settings(6,"grammar") && !matches_settings(10,"grammar")
+    assert matches_settings(13,"filler") && !matches_settings(14,"")
+}

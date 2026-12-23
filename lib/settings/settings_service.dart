@@ -104,6 +104,10 @@ class SettingsService extends ChangeNotifier {
       _prefs.setInt(_keyVadSilenceDuration, ms);
 
   // Grammar cleanup enabled (second LLM pass — uses extra RAM)
+  bool get formatSpokenNumbers =>
+      _prefs.getBool('format_spoken_numbers') ?? true;
+  Future<void> setFormatSpokenNumbers(bool value) =>
+      _prefs.setBool('format_spoken_numbers', value);
   bool get grammarEnabled => _prefs.getBool(_keyGrammarEnabled) ?? false;
   Future<void> setGrammarEnabled(bool v) =>
       _prefs.setBool(_keyGrammarEnabled, v);

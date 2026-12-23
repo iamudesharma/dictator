@@ -1,0 +1,62 @@
+namespace runtime
+// arm64-specific typed message signatures, no .m translation unit.
+priv extern service RT {
+    fn push() -> u64 = "objc_autoreleasePoolPush"
+    fn pop(pool: u64) = "objc_autoreleasePoolPop"
+    fn cls(s: std.ffi.CStr) -> u64 = "objc_getClass"
+    fn sel(s: std.ffi.CStr) -> u64 = "sel_registerName"
+    fn send(obj: u64, sel: u64) -> u64 = "objc_msgSend"
+    fn length(obj: u64, sel: u64, arg: f64) -> u64 = "objc_msgSend"
+    fn name(obj: u64, sel: u64, arg: std.ffi.CStr) -> u64 = "objc_msgSend"
+    fn set(obj: u64, sel: u64, arg: u64) = "objc_msgSend"
+    fn new_class(superclass: u64, name: std.ffi.CStr, extra: u64) -> u64 = "objc_allocateClassPair"
+    fn register(cls: u64) = "objc_registerClassPair"
+    @c_symbol("lab_choose") fn action() -> std.ffi.CFn<fn(u64,u64,u64) -> ()>
+    fn add(cls: u64, sel: u64, cb: std.ffi.CFn<fn(u64,u64,u64) -> ()>, types: std.ffi.CStr) -> bool = "class_addMethod"
+    fn add_item(menu: u64, sel: u64, title: u64, action: u64, shortcut: u64) -> u64 = "objc_msgSend"
+    fn void0(obj: u64, sel: u64) = "objc_msgSend"
+    fn spin(t: f64) -> i32 = "RunCurrentEventLoop"
+}
+@c_fn("lab_choose")
+pub fn choose(_self: u64, _sel: u64, sender: u64) {
+    provide { RT } {
+        RT.set(sender,RT.sel(c"setTag:"),42)
+    }
+}
+pub fn main() -> u8 {
+    provide { RT } {
+        let pool = RT.push()
+        defer { RT.pop(pool) }
+        let app = RT.send(RT.cls(c"NSApplication"),RT.sel(c"sharedApplication"))
+        if app == 0 { return 1 }
+        let bar = RT.send(RT.cls(c"NSStatusBar"),RT.sel(c"systemStatusBar"))
+        let item = RT.length(bar,RT.sel(c"statusItemWithLength:"),-1.0)
+        if item == 0 { return 2 }
+        defer { RT.set(bar,RT.sel(c"removeStatusItem:"),item) }
+        let button = RT.send(item,RT.sel(c"button"))
+        let label = RT.name(RT.cls(c"NSString"),RT.sel(c"stringWithUTF8String:"),c"BL")
+        if label == 0 || button == 0 { return 3 }
+        RT.set(button,RT.sel(c"setTitle:"),label)
+        let cls = RT.new_class(RT.cls(c"NSObject"),c"AuraBloodProbeTarget",0)
+        let action = RT.sel(c"choose:")
+        if cls == 0 || !RT.add(cls,action,RT.action(),c"v@:@") { return 5 }
+        RT.register(cls)
+        let target = RT.send(cls,RT.sel(c"new"))
+        let menu = RT.send(RT.cls(c"NSMenu"),RT.sel(c"new"))
+        if target == 0 || menu == 0 { return 6 }
+        defer { RT.void0(target,RT.sel(c"release")) }
+        defer { RT.void0(menu,RT.sel(c"release")) }
+        let empty = RT.name(RT.cls(c"NSString"),RT.sel(c"stringWithUTF8String:"),c"")
+        let row = RT.add_item(menu,RT.sel(c"addItemWithTitle:action:keyEquivalent:"),label,action,empty)
+        if row == 0 { return 7 }
+        RT.set(row,RT.sel(c"setTarget:"),target)
+        RT.set(item,RT.sel(c"setMenu:"),menu)
+        RT.set(menu,RT.sel(c"performActionForItemAtIndex:"),0)
+        if RT.send(row,RT.sel(c"tag")) != 42 { return 8 }
+        let _ = RT.spin(0.2)
+        RT.set(item,RT.sel(c"setMenu:"),0)
+        let current = RT.send(button,RT.sel(c"title"))
+        if RT.send(current,RT.sel(c"length")) != 2 { return 4 }
+        0
+    }
+}
