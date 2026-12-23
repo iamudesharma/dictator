@@ -1405,6 +1405,13 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
         ),
         _switch(
+          Icons.numbers,
+          tr("English numbers and symbols"),
+          tr("Write “twenty five percent” as 25% and “at sign” as @. Raw dictation preserves the original words."),
+          s.formatSpokenNumbers,
+          s.setFormatSpokenNumbers,
+        ),
+        _switch(
           Icons.auto_fix_high_outlined,
           tr("Grammar cleanup"),
           tr("Uses a separate cleanup model."),

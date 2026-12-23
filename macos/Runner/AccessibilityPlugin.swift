@@ -71,6 +71,12 @@ class AccessibilityPlugin: NSObject, FlutterPlugin {
             let app = NSWorkspace.shared.frontmostApplication
             dictationTargetPID = app?.processIdentifier ?? 0
             dictationTargetElement = editableFocusedElement(in: dictationTargetPID)
+            if dictationTargetElement == nil, dictationTargetPID > 0, AXIsProcessTrusted() {
+                // Chromium/Electron publish editable descendants on accessibility demand.
+                let application = AXUIElementCreateApplication(dictationTargetPID)
+                AXUIElementSetAttributeValue(application, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+                dictationTargetElement = editableFocusedElement(in: dictationTargetPID)
+            }
             result(["bundleId": app?.bundleIdentifier ?? "", "name": app?.localizedName ?? ""])
         case "endDictationTarget":
             dictationTargetPID = 0; dictationTargetElement = nil; result(nil)
@@ -168,12 +174,17 @@ class AccessibilityPlugin: NSObject, FlutterPlugin {
             terminalPaste = args["terminalPaste"] as? Bool ?? false
             restoreClipboard = args["restoreClipboard"] as? Bool ?? true
             let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
-            let original = args["returnToApp"] as? Bool ?? true
-            let pid = original && dictationTargetPID != 0 ? dictationTargetPID : front
-            let captured = pid == dictationTargetPID ? dictationTargetElement : nil
+            let explicit = args["explicitPaste"] as? Bool == true
+            let original = !explicit && (args["returnToApp"] as? Bool ?? true)
+            let pid = original ? dictationTargetPID : front
+            let captured = pid == dictationTargetPID ? dictationTargetElement : focusedElement(in: pid)
+            guard explicit || captured != nil else {
+                result(FlutterError(code: "TARGET_CHANGED", message: "Click your intended field and use Paste last dictation.", details: nil))
+                return
+            }
             let element = captured ?? focusedElement(in: pid)
             let output = args["smartSpacing"] as? Bool == true ? spacedText(text, element: element) : text
-            performInsertion(output, pid: pid, element: captured, result: result)
+            performInsertion(output, pid: pid, element: captured, allowRefocus: original && pid != front, result: result)
 
         case "replaceSelectedText":
             guard let args = call.arguments as? [String: Any],
@@ -328,27 +339,33 @@ class AccessibilityPlugin: NSObject, FlutterPlugin {
         // Chromium/Electron may expose only a web area or window while their
         // accessibility tree initializes. Those containers are not text targets
         // and cannot be restored with AXFocused. Keep the original app pinned.
-        guard let value = role as? String,
-              [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(value) else { return nil }
+        if let value = role as? String,
+           [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(value) {
+            return element
+        }
+        // Some rich editors expose a custom role with a writable selection.
+        var writable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(element, kAXSelectedTextAttribute as CFString, &writable) == .success,
+              writable.boolValue else { return nil }
         return element
     }
 
     /// Activation is asynchronous; wait for the original app instead of pasting
     /// into whichever window happens to own focus after the overlay appeared.
-    private func performInsertion(_ text: String, pid: pid_t, element: AXUIElement?, result: @escaping FlutterResult) {
+    private func performInsertion(_ text: String, pid: pid_t, element: AXUIElement?, allowRefocus: Bool = true, result: @escaping FlutterResult) {
         guard AXIsProcessTrusted() else {
             result(FlutterError(code: "ACCESSIBILITY_REQUIRED", message: "Enable AuraScribe in System Settings → Privacy & Security → Accessibility, then use Paste last dictation.", details: nil)); return
         }
         guard pid > 0, let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated else {
             result(FlutterError(code: "TARGET_CLOSED", message: "The original application is no longer open. Click a text field and use Paste last dictation.", details: nil)); return
         }
-        if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+        if allowRefocus && NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
             app.activate(options: [.activateIgnoringOtherApps])
         }
         let deadline = Date().addingTimeInterval(0.8)
         func attempt() {
             guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-                if Date() < deadline { DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: attempt) }
+                if allowRefocus && Date() < deadline { DispatchQueue.main.asyncAfter(deadline: .now() + 0.025, execute: attempt) }
                 else { result(FlutterError(code: "TARGET_FOCUS", message: "Could not activate the original app. Click its text field and use Paste last dictation.", details: nil)) }
                 return
             }
@@ -359,6 +376,9 @@ class AccessibilityPlugin: NSObject, FlutterPlugin {
                 }
                 let current = focusedElement(in: pid)
                 if current == nil || !CFEqual(current!, captured) {
+                    guard allowRefocus else {
+                        result(FlutterError(code: "TARGET_CHANGED", message: "Click your intended field and use Paste last dictation.", details: nil)); return
+                    }
                     _ = AXUIElementSetAttributeValue(captured, kAXFocusedAttribute as CFString, kCFBooleanTrue)
                     guard let restored = focusedElement(in: pid), CFEqual(restored, captured) else {
                         result(FlutterError(code: "TARGET_FIELD_FOCUS", message: "The original text field lost focus. Click it and use Paste last dictation.", details: nil)); return

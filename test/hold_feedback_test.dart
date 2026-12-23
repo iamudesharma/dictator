@@ -54,7 +54,7 @@ class HeldModel extends TranscriptionService {
   @override
   String get modelLabel => 'Fixture';
   @override
-  Future<String> transcribe(String path) async => 'Fixture transcript';
+  Future<String> transcribe(String path) async => 'twenty five percent';
   @override
   Future<String?> ensureLoaded() async {
     entered.complete();
@@ -196,7 +196,7 @@ void main() {
       await orchestrator.startHeldDictation();
       await orchestrator.stopHeldDictation();
       expect(orchestrator.state, DictationState.error);
-      expect(orchestrator.lastTranscript, 'Fixture transcript');
+      expect(orchestrator.lastTranscript, '25%');
       expect(orchestrator.errorMessage, contains('ACCESSIBILITY_REQUIRED'));
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
@@ -205,7 +205,11 @@ void main() {
         if (call.method == 'beginDictationTarget') {
           return {'bundleId': 'fixture.other-editor'};
         }
-        if (call.method == 'insertText') return true;
+        if (call.method == 'insertText') {
+          expect(call.arguments['explicitPaste'], true);
+          expect(call.arguments['text'], '25%');
+          return true;
+        }
         return null;
       });
       await orchestrator.pasteLast();

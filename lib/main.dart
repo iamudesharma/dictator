@@ -207,6 +207,9 @@ void main() async {
       case 'toggle_recording':
         await orchestrator.toggle();
         break;
+      case 'guide':
+        await orchestrator.showSettings(guide: true);
+        break;
       case 'settings':
         await orchestrator.showSettings();
         break;
