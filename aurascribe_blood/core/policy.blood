@@ -1,0 +1,83 @@
+namespace aura
+
+// A matching profile must see the whole transcript. Resolve the plan before
+// opening the microphone so a malformed rule cannot lose a recording.
+@export("aura_session_mode")
+pub fn session_mode(id: [u8], rules: [u8], app: [u8], live: bool, raw: bool) -> u32 {
+    if raw { return stream_mode(id,false,true) }
+    let config = profiles(std.text.from_utf8_lossy(rules),std.text.from_utf8_lossy(app))
+    if config.error != "" { return 3 }
+    stream_mode(id,live && config.steps.len() == 0,false)
+}
+
+@export("aura_numbers")
+pub fn numbers_enabled(id: [u8], lang: [u8], enabled: bool) -> bool {
+    enabled && (engine(id) == 2 || std.text.from_utf8_lossy(lang) == "en")
+}
+
+// When AX fails after a partial insert, recover only the uncommitted suffix.
+// A revision of already committed bytes requires a full manual replacement.
+pub fn recovery(sent: [u8], final_text: [u8]) -> u64 {
+    if sent.len() >= final_text.len() { return 0 }
+    for i in 0..sent.len() {
+        if sent[i] != final_text[i] { return 0 }
+    }
+    sent.len()
+}
+
+pub fn live_action(pending: bool, failed: bool, done: bool, end: i64, sent: u64) -> u32 {
+    if pending { return if done { 1 } else { 0 } }
+    if failed || end < 0 { return if done { 2 } else { 0 } }
+    if end.to_u64() <= sent { return if done { 3 } else { 0 } }
+    4
+}
+
+@export("aura_insertion")
+pub fn insertion(host: u64, failed: bool, fallback: bool) {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        if failed {
+            Kit.finish(app,ns("Text ready. Focus a field and choose Paste last dictation.").raw)
+            return
+        }
+        Kit.sound(app,ns("success"))
+        Kit.finish(app,0)
+        if fallback && Kit.flag(app,ns("fallback")) {
+            Kit.status(app,ns("Inserted via clipboard"))
+        }
+    }
+}
+
+@export("aura_meter_tick")
+pub fn meter_tick(host: u64, elapsed: u64, last: u64, level: f64, running: bool) -> u64 {
+    provide { Kit } {
+        let app = Obj {raw:host}
+        let voice = if elapsed > 300 && level > Kit.decimal(Kit.read(app,ns("threshold"))) { elapsed } else { last }
+        let timeout = limit(bytes_of(Kit.read(app,ns("limit"))).view_of())
+        let gap = pause(Kit.flag(app,ns("silence")),bytes_of(Kit.read(app,ns("pause"))).view_of())
+        if !running || elapsed >= timeout || endpoint(elapsed,voice,gap) != 0 { Kit.invoke(app,ns("stop")) }
+        else if elapsed >= 800 && Kit.flag(app,ns("snapshot")) { Kit.partial(app) }
+        voice
+    }
+}
+
+test "matching profiles force final processing without disabling Nemotron preview" {
+    assert session_mode("moonshine","app|uppercase","app",true,false) == 0
+    assert session_mode("moonshine","app|uppercase","other",true,false) == 2
+    assert session_mode("nemotron","*|lowercase","app",true,false) == 1
+    assert session_mode("moonshine","broken","app",true,false) == 3
+    assert session_mode("moonshine","broken","app",true,true) == 0
+    assert numbers_enabled("moonshine","auto",true)
+    assert !numbers_enabled("small","fr",true)
+}
+
+test "live output queues finals and recovers a UTF-8 suffix only after success" {
+    assert live_action(true,false,true,0,0) == 1
+    assert live_action(false,true,true,0,4) == 2
+    assert live_action(false,false,false,0,5) == 0
+    assert live_action(false,false,true,5,5) == 3
+    assert live_action(false,false,false,6,5) == 4
+    assert recovery("café","café noir") == 5
+    assert recovery("café","tea") == 0
+    assert recovery("dog","cat food") == 0
+}

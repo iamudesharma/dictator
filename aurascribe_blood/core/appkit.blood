@@ -1,0 +1,267 @@
+namespace aura
+
+// AppKit objects are borrowed for one main-thread render. The view hierarchy
+// retains attached children. Every owned allocation is balanced with autorelease.
+@derive(Copy) @repr(transparent)
+struct Obj { priv raw: u64 }
+@derive(Copy) @repr(C)
+struct Frame { x: f64, y: f64, w: f64, h: f64 }
+
+priv extern service Kit {
+    @objc("bloodProcess:transcript:model:language:speakers:summary:") fn processMeeting(host: Obj, folder: Obj, transcript: u64, model: Obj, lang: Obj, speakers: bool, summary: bool)
+    @objc("bloodRevealUpdate:") fn revealUpdate(app: Obj, url: Obj)
+    @objc("bloodApplyUpdate:") fn applyUpdate(app: Obj, url: Obj)
+    @objc("bloodName:") fn nameMeeting(app: Obj, title: Obj)
+    @objc("bloodTitle") fn meetingTitle(host: Obj) -> Obj
+    @objc("bloodSetModel:") fn setModel(app: Obj, name: Obj)
+    @objc("bloodResetLocal:") fn resetLocal(app: Obj, error: u64)
+    @objc("removeObjectForKey:") fn remove(map: Obj, key: Obj)
+    @objc("bloodRevision:") fn revision(app: Obj, text: Obj)
+    @objc("bloodAppendLocal:") fn appendLocal(app: Obj, text: Obj)
+    @objc("bloodSendLive:final:") fn sendLive(app: Obj, text: Obj, done: bool)
+    @objc("bloodDelay:seconds:") fn delayTest(host: Obj, text: Obj, seconds: f64)
+    @objc("bloodTestPaste:") fn testPaste(host: Obj, text: Obj)
+    @objc("bloodMeeting:system:echo:timeout:") fn startMeeting(app: Obj, mic: bool, system: bool, echo: bool, timeout: f64)
+    @objc("bloodOCR:") fn ocr(app: Obj, file: Obj)
+    @objc("bloodAnnotate:notes:") fn annotate(app: Obj, file: Obj, text: Obj)
+    @objc("bloodTransform:text:argument:") fn transformSelection(host: Obj, kind: u32, text: Obj, argument: Obj)
+    @objc("bloodPartial") fn partial(host: Obj)
+    @objc("bloodFinish:") fn finish(host: Obj, error: u64)
+    @objc("bloodStatus:") fn status(host: Obj, text: Obj)
+    @objc("doubleValue") fn decimal(value: Obj) -> f64
+    @objc("integerValue") fn integer(value: Obj) -> i64
+    @objc("dataUsingEncoding:") fn encoded(value: Obj, kind: u64) -> Obj
+    @objc("getBytes:length:") fn copyBytes(data: Obj, @ptr mut dst: [u8], length: u64)
+    @objc_class("NSMutableDictionary") fn dict() -> Obj
+    @objc_class("NSMutableArray") fn array() -> Obj
+    @objc_class("NSNumber") fn number() -> Obj
+    @objc("numberWithBool:") fn boolean(cls: Obj, value: bool) -> Obj
+    @objc("objectForKey:") fn lookup(map: Obj, key: Obj) -> u64
+    @objc("count") fn count(map: Obj) -> u64
+    @objc("registerDefaults:") fn register(defaults: Obj, values: Obj)
+    @objc("isKindOfClass:") fn instance(value: Obj, cls: Obj) -> bool
+    @objc("description") fn describe(value: Obj) -> Obj
+    @objc("allKeys") fn allKeys(map: Obj) -> Obj
+    @objc("containsObject:") fn has(array: Obj, item: Obj) -> bool
+    @objc("boolValue") fn truth(value: Obj) -> bool
+    @objc("bloodBuffer:seconds:") fn buffer(host: Obj, value: Obj, seconds: f64)
+    @objc("bloodHistory") fn history(host: Obj) -> u64
+    @objc("bloodSaveHistory:") fn saveHistory(host: Obj, items: Obj)
+    @objc("bloodDate") fn date(host: Obj) -> Obj
+    @objc_class("NSMenu") fn menuClass() -> Obj
+    @objc("setMainMenu:") fn mainMenu(app: Obj, menu: Obj)
+    @objc("setAllowsUndo:") fn undo(view: Obj, enabled: bool)
+    @objc("bloodBenchmark:elapsed:") fn benchmarkResult(host: Obj, text: Obj, elapsed: i64)
+    @objc("bloodLocal:elapsed:") fn localResult(host: Obj, text: Obj, elapsed: i64)
+    @objc("bloodLive:elapsed:") fn liveResult(host: Obj, text: Obj, elapsed: i64)
+    @objc("bloodRemember:") fn remember(host: Obj, text: Obj)
+    @objc("bloodInsert:explicit:") fn insert(host: Obj, text: Obj, explicit: bool)
+    @objc("bloodTrack:") fn track(host: Obj, name: Obj) -> i64
+    @objc("bloodDiarize:") fn diarize(host: Obj, name: Obj) -> u64
+    @objc("bloodStarts") fn starts(host: Obj) -> Obj
+    @objc("bloodFragment:offset:frames:") fn fragment(host: Obj, name: Obj, offset: u64, frames: u64) -> u64
+    @objc("bloodPublish:markdown:") fn publish(host: Obj, rows: Obj, text: Obj) -> bool
+    @objc("bloodSummarize:") fn summarize(host: Obj, input: Obj) -> u64
+    @objc("bloodNotes:") fn notes(host: Obj, text: Obj)
+    @objc("numberWithDouble:") fn real(cls: Obj, value: f64) -> Obj
+    @objc("insertObject:atIndex:") fn addAt(array: Obj, item: Obj, index: u64)
+    @objc_class("NSSecureTextField") fn secure() -> Obj
+    @objc_class("NSUserDefaults") fn preferences() -> Obj
+    @objc("standardUserDefaults") fn defaults(cls: Obj) -> Obj
+    @objc("setObject:forKey:") fn save(defaults: Obj, value: Obj, key: Obj)
+    @objc("state") fn checked(box: Obj) -> i64
+    @objc("bloodToken:") fn token(app: Obj, value: Obj)
+    @objc("bloodLogin:") fn login(app: Obj, value: Obj)
+    @objc("addItemsWithTitles:") fn options(list: Obj, entries: Obj)
+    @objc("selectItemAtIndex:") fn pick(list: Obj, index: i64)
+    @objc("indexOfSelectedItem") fn index(list: Obj) -> i64
+    @objc("objectAtIndex:") fn at(array: Obj, index: u64) -> Obj
+    @objc("addObject:") fn collect(array: Obj, item: Obj)
+    @objc("titleOfSelectedItem") fn chosen(list: Obj) -> Obj
+    @objc("stringValue") fn contents(field: Obj) -> Obj
+    @objc("setPlaceholderString:") fn placeholder(field: Obj, text: Obj)
+    @objc_class("NSAlert") fn alert() -> Obj
+    @objc_class("NSView") fn view() -> Obj
+    @objc("new") fn create(cls: Obj) -> Obj
+    @objc("setMessageText:") fn message(panel: Obj, text: Obj)
+    @objc("setInformativeText:") fn detail(panel: Obj, text: Obj)
+    @objc("setAccessoryView:") fn accessory(panel: Obj, view: Obj)
+    @objc("addButtonWithTitle:") fn answer(panel: Obj, text: Obj) -> Obj
+    @objc("runModal") fn modal(panel: Obj) -> i64
+    @objc_class("NSApplication") fn app() -> Obj
+    @objc("sharedApplication") fn shared(cls: Obj) -> Obj
+    @objc("setActivationPolicy:") fn policy(app: Obj, kind: i64) -> bool
+    @objc("run") fn run(app: Obj)
+    @objc("bloodInvoke:") fn invoke(host: Obj, key: Obj)
+    @objc("bloodPage:") fn showPage(host: Obj, page: u32)
+    @objc("bloodPreview:") fn preview(host: Obj, key: Obj)
+    @objc("bloodInstall:") fn install(host: Obj, key: Obj)
+    @objc("bloodSelectModel") fn selectModel(host: Obj) -> bool
+    @objc("bloodTarget:local:") fn captureTarget(host: Obj, raw: bool, local: bool)
+    @objc("bloodRecord") fn record(host: Obj) -> bool
+    @objc("bloodAdvance:") fn advance(host: Obj, event: u32)
+    @objc("bloodDuck") fn duck(host: Obj)
+    @objc("bloodMeter") fn meter(host: Obj)
+    @objc("bloodPhase:") fn phase(host: Obj, name: Obj)
+    @objc("bloodSound:") fn sound(host: Obj, key: Obj)
+    @objc("bloodDecode") fn decode(host: Obj)
+    @objc("bloodNotice:") fn notice(host: Obj, msg: Obj)
+    @objc("lowercaseString") fn lower(text: Obj) -> Obj
+    @objc("uppercaseString") fn upper(text: Obj) -> Obj
+    @objc("length") fn length(text: Obj) -> u64
+    @objc("bloodStage:text:argument:") fn stage(host: Obj, kind: u32, text: Obj, arg: Obj) -> u64
+    @objc_class("NSWindow") fn window() -> Obj
+    @objc("initWithContentRect:styleMask:backing:defer:") fn windowInit(win: Obj, move box: Frame, style: u64, mode: u64, later: bool) -> Obj
+    @objc("setReleasedWhenClosed:") fn releaseClosed(win: Obj, value: bool)
+    @objc("setTitle:") fn title(win: Obj, text: Obj)
+    @objc("center") fn center(win: Obj)
+    @objc("setToolTip:") fn tip(obj: Obj, text: Obj)
+    @objc("setBezelStyle:") fn style(obj: Obj, style: u64)
+    @objc("setKeyEquivalent:") fn shortcut(obj: Obj, text: Obj)
+    @objc("setKeyEquivalentModifierMask:") fn modifiers(obj: Obj, mask: u64)
+    @objc_class("NSTextField") fn field() -> Obj
+    @objc_class("NSString") fn string() -> Obj
+    @objc_class("NSButton") fn button() -> Obj
+    @objc_class("NSFont") fn font() -> Obj
+    @objc_class("NSColor") fn color() -> Obj
+    @objc_class("NSScrollView") fn scroll() -> Obj
+    @objc_class("NSTextView") fn editor() -> Obj
+    @objc_class("NSPopUpButton") fn popup() -> Obj
+    @objc_class("NSBox") fn box() -> Obj
+    @objc_class("NSMenuItem") fn menuItem() -> Obj
+    @objc("alloc") fn alloc(cls: Obj) -> Obj
+    @objc("initWithFrame:") fn init(obj: Obj, move rect: Frame) -> Obj
+    @objc("autorelease") fn auto(obj: Obj) -> Obj
+    @objc("initWithBytes:length:encoding:") fn utf(cls: Obj, @ptr bytes: [u8], size: u64, encoding: u64) -> Obj
+    @objc("labelWithString:") fn label(cls: Obj, value: Obj) -> Obj
+    @objc("addSubview:") fn add(view: Obj, child: Obj)
+    @objc("setFrame:") fn frame(view: Obj, move rect: Frame)
+    @objc("systemFontOfSize:weight:") fn system(cls: Obj, size: f64, weight: f64) -> Obj
+    @objc("setFont:") fn setFont(view: Obj, font: Obj)
+    @objc("secondaryLabelColor") fn muted(cls: Obj) -> Obj
+    @objc("controlAccentColor") fn accent(cls: Obj) -> Obj
+    @objc("setTextColor:") fn ink(view: Obj, color: Obj)
+    @objc("buttonWithTitle:target:action:") fn push(cls: Obj, title: Obj, host: Obj, action: u64) -> Obj
+    @objc("checkboxWithTitle:target:action:") fn check(cls: Obj, title: Obj, host: Obj, action: u64) -> Obj
+    @objc("setIdentifier:") fn identify(view: Obj, key: Obj)
+    @objc("setTag:") fn tag(view: Obj, tag: i64)
+    @objc("setState:") fn state(view: Obj, state: i64)
+    @objc("setEnabled:") fn enabled(view: Obj, active: bool)
+    @objc("setTarget:") fn target(view: Obj, target: Obj)
+    @objc("setDelegate:") fn delegate(view: Obj, target: Obj)
+    @objc("setAction:") fn action(view: Obj, action: u64)
+    @objc("addItemWithTitle:") fn option(view: Obj, title: Obj)
+    @objc("selectItemWithTitle:") fn select(view: Obj, title: Obj)
+    @objc("setDocumentView:") fn document(view: Obj, child: Obj)
+    @objc("setHasVerticalScroller:") fn vertical(view: Obj, enabled: bool)
+    @objc("setBorderType:") fn border(view: Obj, kind: u64)
+    @objc("setRichText:") fn rich(view: Obj, enabled: bool)
+    @objc("setEditable:") fn editable(view: Obj, enabled: bool)
+    @objc("setAutomaticQuoteSubstitutionEnabled:") fn quotes(view: Obj, enabled: bool)
+    @objc("setString:") fn text(view: Obj, string: Obj)
+    @objc("setStringValue:") fn value(view: Obj, string: Obj)
+    @objc("setBoxType:") fn boxType(view: Obj, kind: u64)
+    @objc("setAlignment:") fn align(view: Obj, style: i64)
+    @objc("setBordered:") fn bordered(view: Obj, enabled: bool)
+    @objc("setContentTintColor:") fn tint(view: Obj, color: Obj)
+    @objc("addItemWithTitle:action:keyEquivalent:") fn item(menu: Obj, title: Obj, action: u64, key: Obj) -> Obj
+    @objc("addItem:") fn append(menu: Obj, item: Obj)
+    @objc("separatorItem") fn separator(cls: Obj) -> Obj
+    @objc("setSubmenu:") fn submenu(item: Obj, menu: Obj)
+    @objc("setRepresentedObject:") fn data(item: Obj, value: Obj)
+    @objc("bloodValue:") fn read(host: Obj, key: Obj) -> Obj
+    @objc("bloodFlag:") fn flag(host: Obj, key: Obj) -> bool
+    @objc("bloodBind:as:") fn bind(host: Obj, view: Obj, key: Obj)
+    fn selector(name: std.ffi.CStr) -> u64 = "sel_registerName"
+}
+
+priv fn ns(text: str) -> Obj needs { Kit } {
+    if text.len() == 0 { return Kit.auto(Kit.utf(Kit.alloc(Kit.string()), " ", 0, 4)) }
+    Kit.auto(Kit.utf(Kit.alloc(Kit.string()), text, text.len(), 4))
+}
+
+priv fn rect(x: f64, y: f64, w: f64, h: f64) -> Frame {
+    Frame {x, y, w, h}
+}
+
+@derive(Copy)
+struct Screen { root: Obj, host: Obj }
+
+fn Screen.label(s: Screen, title: str, box: Frame, size: f64, weight: f64) -> Obj needs { Kit } {
+    let v = Kit.label(Kit.field(), ns(title))
+    Kit.frame(v, box)
+    Kit.setFont(v, Kit.system(Kit.font(), size, weight))
+    if weight < 0.0 { Kit.ink(v,Kit.muted(Kit.color())) }
+    Kit.add(s.root,v)
+    v
+}
+
+fn Screen.button(s: Screen, title: str, key: str, box: Frame) -> Obj needs { Kit } {
+    let v = Kit.push(Kit.button(), ns(title),s.host,Kit.selector(c"bloodClick:"))
+    Kit.identify(v,ns(key))
+    Kit.frame(v,box)
+    Kit.add(s.root,v)
+    v
+}
+
+fn Screen.line(s: Screen, x: f64, y: f64, w: f64, h: f64) needs { Kit } {
+    let v = Kit.auto(Kit.init(Kit.alloc(Kit.box()),rect(x,y,w,h)))
+    Kit.boxType(v,2)
+    Kit.add(s.root,v)
+}
+
+fn Screen.toggle(s: Screen, title: str, key: str, x: f64, y: f64) needs { Kit } {
+    let v = Kit.check(Kit.button(),ns(title),s.host,Kit.selector(c"toggle:"))
+    Kit.identify(v, ns(key))
+    Kit.state(v, if Kit.flag(s.host,ns(key)) { 1 } else { 0 })
+    Kit.frame(v,rect(x,y,262.0,26.0))
+    Kit.add(s.root,v)
+}
+
+fn Screen.choice(s: Screen, key: str, options: str, box: Frame) needs { Kit } {
+    let v = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),box))
+    Kit.target(v,s.host)
+    Kit.action(v,Kit.selector(c"choose:"))
+    Kit.identify(v,ns(key))
+    for title in options.split("|") { Kit.option(v,ns(title)) }
+    Kit.select(v,Kit.read(s.host,ns(key)))
+    Kit.add(s.root,v)
+}
+
+fn Screen.edit(s: Screen, key: str, box: Frame, editable: bool) needs { Kit } {
+    let scroll = Kit.auto(Kit.init(Kit.alloc(Kit.scroll()),box))
+    Kit.vertical(scroll,true)
+    Kit.border(scroll,2)
+    let text = Kit.auto(Kit.init(Kit.alloc(Kit.editor()),rect(0.0,0.0,box.w-18.0,box.h-4.0)))
+    Kit.rich(text,false)
+    Kit.editable(text,editable)
+    Kit.undo(text,editable)
+    Kit.quotes(text,false)
+    Kit.setFont(text,Kit.system(Kit.font(),15.0,0.0))
+    Kit.identify(text,ns(key))
+    Kit.text(text,Kit.read(s.host,ns(key)))
+    if editable { Kit.delegate(text,s.host) }
+    Kit.document(scroll,text)
+    Kit.add(s.root,scroll)
+    Kit.bind(s.host,text,ns(key))
+}
+
+@export("aura_window")
+pub fn window(practice: bool) -> u64 {
+    provide { Kit } {
+        let box = if practice { rect(0.0,0.0,620.0,388.0) } else { rect(0.0,0.0,880.0,590.0) }
+        let win = Kit.auto(Kit.windowInit(Kit.alloc(Kit.window()),box,7,2,false))
+        Kit.releaseClosed(win,false)
+        Kit.title(win,ns(if practice { "Test dictation · AuraScribe Blood" } else { "AuraScribe Blood" }))
+        Kit.center(win)
+        win.raw
+    }
+}
+
+@export("aura_render")
+pub fn render(view: u64, host: u64, page: u32) {
+    provide { Kit } {
+        let screen = Screen { root: Obj {raw:view}, host: Obj {raw:host} }
+        if page == 12 { practice(screen) } else if page < 12 { settings(screen,page) }
+    }
+}

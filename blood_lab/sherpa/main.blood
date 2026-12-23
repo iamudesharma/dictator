@@ -1,0 +1,75 @@
+namespace sherpa
+priv extern service ASR {
+    fn version() -> u64 = "SherpaOnnxGetVersionStr"
+    fn manager(dim: i32) -> u64 = "SherpaOnnxCreateSpeakerEmbeddingManager"
+    fn add(manager: u64, name: std.ffi.CStr, @ptr vec: [f32]) -> i32 = "SherpaOnnxSpeakerEmbeddingManagerAdd"
+    fn search(manager: u64, @ptr vec: [f32], threshold: f32) -> u64 = "SherpaOnnxSpeakerEmbeddingManagerSearch"
+    fn release_name(name: u64) = "SherpaOnnxSpeakerEmbeddingManagerFreeSearch"
+    fn destroy(manager: u64) = "SherpaOnnxDestroySpeakerEmbeddingManager"
+    fn config() -> u64 = "lab_config"
+    fn mark(phase: i32) = "lab_mark"
+    fn create(cfg: u64) -> u64 = "SherpaOnnxCreateOfflineRecognizer"
+    fn stream(r: u64) -> u64 = "SherpaOnnxCreateOfflineStream"
+    fn accept(s: u64, rate: i32, @ptr pcm: [f32], n: i32) = "SherpaOnnxAcceptWaveformOffline"
+    fn decode(r: u64, s: u64) = "SherpaOnnxDecodeOfflineStream"
+    fn result(s: u64) -> u64 = "SherpaOnnxGetOfflineStreamResult"
+    fn text(r: u64) -> u64 = "lab_text"
+    fn output(p: u64) -> i32 = "puts"
+    fn free_text(p: u64) = "SherpaOnnxDestroyOfflineRecognizerResult"
+    fn close(s: u64) = "SherpaOnnxDestroyOfflineStream"
+    fn free(r: u64) = "SherpaOnnxDestroyOfflineRecognizer"
+    fn idle(n: u32) -> u32 = "sleep"
+}
+fn clip(r: u64, pcm: [f32]) -> bool needs { ASR } {
+    let stream = ASR.stream(r)
+    if stream == 0 { return false }
+    defer { ASR.close(stream) }
+    ASR.accept(stream,16000,pcm,106000)
+    ASR.decode(r,stream)
+    let result = ASR.result(stream)
+    if result == 0 { return false }
+    defer { ASR.free_text(result) }
+    let text = ASR.text(result)
+    if text == 0 { return false }
+    ASR.output(text) >= 0
+}
+pub fn main() -> u8 {
+    let args = provide { std.sys.Host } { std.os.args() }
+    let warm = args.len() > 0 && args[0] == "warm"
+    provide { ASR } {
+        if args.len() > 0 && args[0] == "speaker" {
+            let _ = ASR.output(ASR.version())
+            let m = ASR.manager(3)
+            if m == 0 { return 7 }
+            defer { ASR.destroy(m) }
+            let v = [1.0f32,0.0f32,0.0f32]
+            if ASR.add(m,c"synthetic",v) != 1 { return 8 }
+            let hit = ASR.search(m,v,0.9f32)
+            if hit == 0 { return 9 }
+            let _ = ASR.output(hit)
+            ASR.release_name(hit)
+            let miss = ASR.search(m,[0.0f32,1.0f32,0.0f32],0.9f32)
+            if miss != 0 { ASR.release_name(miss); return 10 }
+            return 0
+        }
+        if warm { ASR.mark(0) }
+        let bytes = provide { std.sys.Host } {
+            try { std.sys.Fs.read("../.aurascribe/benchmarks/memory/fixture.wav")? } catch { std.sys.IoError { .. } => [] }
+        }
+        let clip_data = try { audio.decode_wav_mono(bytes.view_of())? } catch { audio.Error { .. } => { return 11 } }
+        if clip_data.sample_rate != 16000 || clip_data.samples.len() != 106000 { return 12 }
+        let pcm = clip_data.samples.view_of()
+        let r = ASR.create(ASR.config())
+        if r == 0 { return 1 }
+        if warm { ASR.mark(1) }
+        let count: u64 = if warm { 3 } else { 1 }
+        for i in 0..count {
+            if !clip(r,pcm) { ASR.free(r); return 2 }
+            if warm { ASR.mark(2) }
+        }
+        if warm { let _ = ASR.idle(1) }
+        ASR.free(r)
+        if warm { ASR.mark(3); let _ = ASR.idle(1); ASR.mark(4) }
+        0
+    }
+}

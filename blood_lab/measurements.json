@@ -1,0 +1,331 @@
+{
+  "hashes": {
+    ".aurascribe/benchmarks/memory/fixture.wav": "6bc58a4efdf20daac252b6b1502632601a71efe0308f6757dc1eda34891a7e4f",
+    ".aurascribe/models/gguf/parakeet_v3/parakeet-tdt-0.6b-v3-Q8_0.gguf": "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
+    ".aurascribe/blood/models/whisper/ggml-tiny.en.bin": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
+    ".aurascribe/models/moonshine_tiny_int8/cached_decode.int8.onnx": "2aff28bba6a03d8dcf5c9feac45462629bae37317442299f28115ad09da773f6",
+    ".aurascribe/models/moonshine_tiny_int8/encode.int8.onnx": "8774dfba578de027ec6595c2c654a0836434489bc963a0db124a7f181f571acb",
+    ".aurascribe/models/moonshine_tiny_int8/preprocess.onnx": "f33addce61a143460fe753b5ee5b7db255e5140b5b779c065b94f6c83ff0bf4e",
+    ".aurascribe/models/moonshine_tiny_int8/uncached_decode.int8.onnx": "216737000dd5881a17aa043f6bbd286add33e4c3b0ae257153e2ec15438bdc41",
+    ".aurascribe/models/moonshine_tiny_int8/tokens.txt": "1165c2aeb9f72f457a83be2d459a09054f27490acd9b41bd43794dfd25e296ea",
+    "build/macos/Build/Products/Release/AuraScribe.app/Contents/Resources/aurascribe-transcribe": "c771fb831d703685b90d78372aff7149fa1281c280407d25b426ff0cb4933c01",
+    "aurascribe_blood/build/AuraScribe Blood.app/Contents/MacOS/transcribe": "70ef828da8ed4f014df20965d44429f5a043ba580e2f2dba323851e35d1f52c0"
+  },
+  "runs": [
+    {
+      "case": "idle",
+      "name": "flutter",
+      "iteration": 0,
+      "foot": 42467328,
+      "rss": 114950144,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "hybrid",
+      "iteration": 0,
+      "foot": 16148070,
+      "rss": 79265792,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "lab",
+      "iteration": 0,
+      "foot": 13316915,
+      "rss": 49135616,
+      "children": 0
+    },
+    {
+      "case": "moonshine",
+      "name": "flutter",
+      "iteration": 0,
+      "ms": 692,
+      "rss": 253067264,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "hybrid",
+      "iteration": 0,
+      "ms": 504,
+      "rss": 245923840,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "lab",
+      "iteration": 0,
+      "ms": 502,
+      "rss": 245661696,
+      "chars": 106
+    },
+    {
+      "case": "moonshine-parity",
+      "iteration": 0,
+      "exact": true
+    },
+    {
+      "case": "parakeet",
+      "name": "flutter",
+      "iteration": 0,
+      "ms": 2904,
+      "rss": 1213530112,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "hybrid",
+      "iteration": 0,
+      "ms": 853,
+      "rss": 1287553024,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "lab",
+      "iteration": 0,
+      "ms": 872,
+      "rss": 1284571136,
+      "chars": 105
+    },
+    {
+      "case": "parakeet-parity",
+      "iteration": 0,
+      "exact": true
+    },
+    {
+      "case": "idle",
+      "name": "hybrid",
+      "iteration": 1,
+      "foot": 16148070,
+      "rss": 79331328,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "lab",
+      "iteration": 1,
+      "foot": 13316915,
+      "rss": 49152000,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "flutter",
+      "iteration": 1,
+      "foot": 42152755,
+      "rss": 125337600,
+      "children": 0
+    },
+    {
+      "case": "moonshine",
+      "name": "hybrid",
+      "iteration": 1,
+      "ms": 676,
+      "rss": 248070144,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "lab",
+      "iteration": 1,
+      "ms": 515,
+      "rss": 245858304,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "flutter",
+      "iteration": 1,
+      "ms": 534,
+      "rss": 253149184,
+      "chars": 106
+    },
+    {
+      "case": "moonshine-parity",
+      "iteration": 1,
+      "exact": true
+    },
+    {
+      "case": "parakeet",
+      "name": "hybrid",
+      "iteration": 1,
+      "ms": 2762,
+      "rss": 1165852672,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "lab",
+      "iteration": 1,
+      "ms": 861,
+      "rss": 1283899392,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "flutter",
+      "iteration": 1,
+      "ms": 856,
+      "rss": 1283948544,
+      "chars": 105
+    },
+    {
+      "case": "parakeet-parity",
+      "iteration": 1,
+      "exact": true
+    },
+    {
+      "case": "idle",
+      "name": "lab",
+      "iteration": 2,
+      "foot": 13421772,
+      "rss": 49168384,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "flutter",
+      "iteration": 2,
+      "foot": 42467328,
+      "rss": 125648896,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "hybrid",
+      "iteration": 2,
+      "foot": 16148070,
+      "rss": 79347712,
+      "children": 0
+    },
+    {
+      "case": "moonshine",
+      "name": "lab",
+      "iteration": 2,
+      "ms": 624,
+      "rss": 246054912,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "flutter",
+      "iteration": 2,
+      "ms": 480,
+      "rss": 253165568,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "hybrid",
+      "iteration": 2,
+      "ms": 497,
+      "rss": 245874688,
+      "chars": 106
+    },
+    {
+      "case": "moonshine-parity",
+      "iteration": 2,
+      "exact": true
+    },
+    {
+      "case": "parakeet",
+      "name": "lab",
+      "iteration": 2,
+      "ms": 2572,
+      "rss": 1220329472,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "flutter",
+      "iteration": 2,
+      "ms": 851,
+      "rss": 1283096576,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "hybrid",
+      "iteration": 2,
+      "ms": 853,
+      "rss": 1286881280,
+      "chars": 105
+    },
+    {
+      "case": "parakeet-parity",
+      "iteration": 2,
+      "exact": true
+    },
+    {
+      "case": "warm",
+      "name": "moonshine",
+      "durations": [
+        0.0,
+        346.764,
+        89.946,
+        87.753,
+        86.208,
+        1026.257,
+        1007.457
+      ],
+      "foot": [
+        2097656,
+        209486520,
+        230195920,
+        238387944,
+        238387944,
+        238093032,
+        238093032
+      ],
+      "repeat": true
+    },
+    {
+      "case": "warm",
+      "name": "parakeet",
+      "durations": [
+        0.0,
+        169.897,
+        672.758,
+        748.435,
+        606.12,
+        1043.785,
+        1010.093
+      ],
+      "foot": [
+        1917432,
+        470943304,
+        472467016,
+        474449480,
+        474465864,
+        119833392,
+        119833392
+      ],
+      "repeat": true
+    },
+    {
+      "case": "warm",
+      "name": "whisper",
+      "durations": [
+        0.0,
+        257.583,
+        1082.588,
+        1048.678,
+        1039.879,
+        1020.582,
+        1008.632
+      ],
+      "foot": [
+        1278312,
+        151651240,
+        193692656,
+        196068336,
+        196068336,
+        73499536,
+        72991632
+      ],
+      "repeat": true
+    }
+  ]
+}

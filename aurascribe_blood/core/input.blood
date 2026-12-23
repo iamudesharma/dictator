@@ -1,0 +1,61 @@
+namespace aura
+
+// An Option chord never toggles a second session while insertion is pending.
+// Returning an action instead of starting a recorder here keeps tests device-free.
+@export("aura_trigger")
+pub fn trigger(state: u32, release: bool, hold: bool, busy: bool) -> u32 {
+    if release {
+        if hold && state == 1 { return 2 }
+        return 0
+    }
+    if state == 1 && !hold { return 2 }
+    if state == 0 && !busy { return 1 }
+    0
+}
+
+@export("aura_backend")
+pub fn backend(index: u32, whisper: u32, selected: [u8], mut dst: [u8]) -> u64 {
+    let id = match index {
+        1 => "gemma"
+        2 => "nemotron"
+        3 => "moonshine"
+        4 => std.text.from_utf8_lossy(selected)
+        _ => match whisper {
+            1 => "base"
+            2 => "small"
+            3 => "tiny"
+            _ => "tiny.en"
+        }
+    }
+    write_text(id,mut dst)
+}
+
+@export("aura_migrate_rules")
+pub fn migrate_rules(old: [u8], mut dst: [u8]) -> u64 {
+    let result = std.bytes.Bytes.with_capacity(old.len())
+    for line in std.text.split(std.text.from_utf8_lossy(old),"\n") {
+        let pair = std.text.split(line,"=")
+        if pair.len() != 2 { continue }
+        let left = std.text.trim(pair[0])
+        let right = std.text.trim(pair[1])
+        if left == "" || right == "" { continue }
+        result.push_str("${left} => ${right}\n")
+    }
+    write_text(std.text.from_utf8_lossy(result.view_of()),mut dst)
+}
+
+test "busy jobs reject hotkeys and toggles ignore release" {
+    assert trigger(0,false,true,false) == 1
+    assert trigger(1,true,true,true) == 2
+    assert trigger(1,true,false,true) == 0
+    assert trigger(1,false,false,true) == 2
+    assert trigger(0,false,false,true) == 0
+    assert trigger(2,false,true,true) == 0
+}
+
+test "legacy settings migrate without changing their source" {
+    let buffer = [0u8; 64]
+    assert backend(4,0,"parakeet_v3",mut buffer) == 11
+    assert backend(3,1,"",mut buffer) == 9
+    assert migrate_rules("a=b\nx=\n",mut buffer) == 7
+}

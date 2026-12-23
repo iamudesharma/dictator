@@ -1,0 +1,55 @@
+namespace aura
+
+// The host serializes events on the AppKit main queue.
+@derive(Copy, Eq)
+enum Phase { Idle, Listening, Decoding, Inserting, Busy }
+
+@derive(Copy, Eq)
+enum Event { Start, Stop, Text, Finish, Job, Cancel }
+
+fn transition(phase: Phase, event: Event) -> Phase {
+    match event {
+        .Start => if phase == .Idle { .Listening } else { phase }
+        .Stop => if phase == .Listening { .Decoding } else { phase }
+        .Text => if phase == .Decoding { .Inserting } else { phase }
+        .Job => if phase == .Idle { .Busy } else { phase }
+        .Finish => .Idle
+        .Cancel => .Idle
+    }
+}
+
+@export("aura_step")
+pub fn step(state: u32, signal: u32) -> u32 {
+    let phase: Phase = match state {
+        0 => .Idle
+        1 => .Listening
+        2 => .Decoding
+        3 => .Inserting
+        _ => .Busy
+    }
+    let event: Event = match signal {
+        0 => .Start
+        1 => .Stop
+        2 => .Text
+        3 => .Finish
+        4 => .Job
+        _ => .Cancel
+    }
+    match transition(phase, event) {
+        .Idle => 0
+        .Listening => 1
+        .Decoding => 2
+        .Inserting => 3
+        .Busy => 4
+    }
+}
+
+test "release, stale release, reentry, insertion and recovery" {
+    assert step(0, 1) == 0
+    assert step(0, 0) == 1
+    assert step(1, 1) == 2
+    assert step(2, 0) == 2
+    assert step(2, 2) == 3
+    assert step(3, 3) == 0
+    assert step(4, 0) == 4
+}

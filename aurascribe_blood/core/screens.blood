@@ -1,0 +1,217 @@
+namespace aura
+
+fn pages() -> Vec<str> {
+    ["General","Speech models","Output","Vocabulary","History","Privacy & storage",
+     "Labs","Meetings","Voice filter","Capture & annotate","Updates","Playground"]
+}
+
+fn Screen.section(s: Screen, y: f64, title: str) needs { Kit } {
+    let _ = s.label(title,rect(244.0,y,605.0,23.0),16.0,0.38)
+}
+fn Screen.note(s: Screen, y: f64, title: str) needs { Kit } {
+    let _ = s.label(title,rect(244.0,y,612.0,20.0),13.0,-0.03)
+}
+fn Screen.left(s: Screen, y: f64, title: str, key: str) needs { Kit } {
+    let _ = s.button(title,key,rect(239.0,y,275.0,34.0))
+}
+fn Screen.right(s: Screen, y: f64, title: str, key: str) needs { Kit } {
+    let _ = s.button(title,key,rect(531.0,y,275.0,34.0))
+}
+
+fn practice(s: Screen) needs { Kit } {
+    let _ = s.label("Try offline dictation",rect(28.0,323.0,560.0,35.0),25.0,0.45)
+    let _ = s.label("Use a sample or record your voice. Text stays in this window.",rect(29.0,295.0,570.0,24.0),14.0,-0.03)
+    s.edit("practice",rect(30.0,85.0,560.0,192.0),true)
+    let _ = s.button("Try sample","sampleClip",rect(24.0,26.0,125.0,36.0))
+    let mic = s.button("Record","practiceMic",rect(153.0,26.0,110.0,36.0))
+    Kit.bind(s.host,mic,ns("record"))
+    let result = s.label("",rect(274.0,33.0,194.0,22.0),13.0,-0.03)
+    Kit.bind(s.host,result,ns("result"))
+    let _ = s.button("Settings…","settings",rect(474.0,26.0,122.0,36.0))
+}
+
+fn settings(s: Screen, page: u32) needs { Kit } {
+    let names = pages()
+    let _ = s.label("AuraScribe",rect(23.0,528.0,172.0,30.0),20.0,0.5)
+    let _ = s.label("BLOOD   /   LOCAL",rect(24.0,506.0,168.0,19.0),11.0,-0.03)
+    s.line(208.0,0.0,1.0,590.0)
+    let i = 0u64
+    let y = 456.0
+    for name in names {
+        let active = page.to_u64() == i
+        let v = s.button("   ${name}","page",rect(13.0,y,182.0,32.0))
+        Kit.tag(v,i.to_i64())
+        Kit.align(v,0)
+        Kit.style(v,6)
+        Kit.bordered(v,active)
+        Kit.setFont(v,Kit.system(Kit.font(),14.0,if active { 0.45 } else { 0.0 }))
+        if active { Kit.tint(v,Kit.accent(Kit.color())) }
+        i += 1
+        y -= 36.0
+    }
+    let _ = s.button("Test dictation…","practice",rect(13.0,14.0,182.0,32.0))
+    let _ = s.label(names[page.to_u64()],rect(243.0,520.0,595.0,38.0),26.0,0.5)
+    s.line(244.0,505.0,600.0,1.0)
+    match page {
+        0 => {
+            s.section(462.0,"Access and shortcuts")
+            s.right(457.0,"Dictation setup…","guide")
+            s.left(419.0,"Allow microphone","microphone")
+            s.right(419.0,"Enable Accessibility","permission")
+            s.choice("binding","Hold Option|Toggle Option|Hold Control|Hold Right Control|Hold Command|Hold Right Command|Hold Shift|Hold Right Shift|Hold Right Option|Hold Fn|2 Control taps|3 Control taps|Disabled",rect(242.0,378.0,270.0,30.0))
+            s.right(375.0,"Global shortcuts…","assignShortcut")
+            s.section(324.0,"While recording")
+            s.toggle("Play feedback sounds","sounds",244.0,289.0)
+            s.toggle("Show indicator at top","top",536.0,289.0)
+            s.toggle("Stop after silence","silence",244.0,255.0)
+            s.toggle("Show recording indicator","indicator",536.0,255.0)
+            s.note(220.0,"Other audio                                          Silence duration")
+            s.choice("duck","unchanged|duck|mute",rect(242.0,181.0,270.0,30.0))
+            s.choice("pause","1.8 seconds|1.5 seconds|0.8 seconds|1.2 seconds|3 seconds|5 seconds",rect(533.0,181.0,270.0,30.0))
+            s.note(152.0,"Sound volume              Duck level                 Silence (dB)               Maximum time")
+            s.choice("volume","0.5|0.25|0.75|1.0",rect(242.0,118.0,136.0,30.0))
+            s.choice("duckLevel","0.2|0.1|0.3|0.4|0.5",rect(392.0,118.0,136.0,30.0))
+            s.choice("threshold","-38|-50|-45|-40|-35|-30|-25",rect(542.0,118.0,136.0,30.0))
+            s.choice("limit","5 minutes|30 seconds|45 seconds|1 minute|2 minutes",rect(692.0,118.0,150.0,30.0))
+            s.toggle("Start at login","login",244.0,74.0)
+            s.right(70.0,"Import Flutter preferences…","migrate")
+            s.left(25.0,"Audio input…","microphoneDevice")
+            s.toggle("Notify on paste fallback","fallback",536.0,27.0)
+        }
+        1 => {
+            s.section(462.0,"Speech recognition")
+            s.note(430.0,"Select a local engine or a catalog download. Imported models stay in this project.")
+            s.left(382.0,"Choose speech model…","models")
+            s.right(382.0,"Import GGUF…","importGGUF")
+            s.choice("language","en|auto|hi|fr|de|es|ja|zh|it|pt|ru|ko",rect(242.0,341.0,270.0,30.0))
+            s.right(338.0,"Model for current keyboard…","keyboardModel")
+            s.section(286.0,"Available on this Mac")
+            s.edit("inventory",rect(244.0,122.0,600.0,148.0),false)
+            s.left(63.0,"Benchmark WAV…","benchmark")
+            s.right(63.0,"Show model files","modelFiles")
+            let _ = s.label("Moonshine memory",rect(244.0,23.0,155.0,22.0),13.0,0.0)
+            s.choice("idle","Per clip|1 minute|5 minutes|Keep warm",rect(395.0,20.0,138.0,28.0))
+            s.toggle("Preload when retained","preload",543.0,21.0)
+        }
+        2 => {
+            s.toggle("English numbers and symbols","numbers",244.0,454.0)
+            s.toggle("Gemma grammar correction","grammar",536.0,454.0)
+            s.toggle("Restore clipboard","restore",244.0,420.0)
+            s.toggle("Terminal paste","terminal",536.0,420.0)
+            s.section(367.0,"Ordered transformations")
+            s.toggle("Live typing","live",536.0,367.0)
+            s.note(339.0,"One step per line. Use * for all apps, a bundle ID for one app, or ! to skip defaults.")
+            s.note(313.0,"* | cleanup      com.apple.TextEdit | uppercase      !com.apple.TextEdit | translate French")
+            s.edit("profiles",rect(244.0,110.0,600.0,185.0),true)
+            s.note(76.0,"Matching app profiles always run on stop. Live typing otherwise appends stable words.")
+            s.right(22.0,"Download Gemma grammar…","grammar")
+            s.left(22.0,"Check pipeline","validateProfiles")
+        }
+        3 => {
+            s.section(461.0,"Vocabulary replacements")
+            s.note(432.0,"Use one rule per line, such as aura scribe => AuraScribe or com.apple.TextEdit|old => new.")
+            s.edit("rules",rect(244.0,243.0,600.0,172.0),true)
+            s.section(193.0,"Decoder hints")
+            s.note(164.0,"List words or names for Parakeet and Whisper, one per line.")
+            s.edit("hints",rect(244.0,37.0,600.0,110.0),true)
+        }
+        4 => {
+            s.toggle("Save the latest 100 dictations","history",244.0,454.0)
+            s.right(452.0,"Refresh","refresh")
+            s.edit("entries",rect(244.0,105.0,600.0,324.0),false)
+            s.left(44.0,"Copy last dictation","copyLast")
+            s.right(44.0,"Clear Blood history…","clearHistory")
+        }
+        5 => {
+            s.section(460.0,"Local data")
+            s.note(426.0,"Audio and text processing run on this Mac. Downloads and update checks use the network.")
+            s.edit("storage",rect(244.0,254.0,600.0,147.0),false)
+            s.left(196.0,"Open local data","reveal")
+            s.right(196.0,"Open model files","modelFiles")
+            s.left(150.0,"Hugging Face token…","credentials")
+            s.note(110.0,"Last dictation expires after five minutes. Saved history is separate.")
+            s.note(82.0,"Meeting retention is configurable. Captures remain on disk until removed.")
+            s.right(150.0,"Move Blood models to Trash…","clearModels")
+        }
+        6 => {
+            s.section(458.0,"Personal commands")
+            s.note(425.0,"Give each command a unique name and a local Gemma instruction, one per line.")
+            s.note(395.0,"Example   Shorten => Make the selection concise without changing facts.")
+            s.edit("commands",rect(244.0,130.0,600.0,240.0),true)
+            s.left(70.0,"Check commands","validateCommands")
+            s.right(70.0,"Transform selection…","smartCommand")
+            s.left(24.0,"Export commands to file…","exportCommands")
+            s.right(24.0,"Load commands from file…","reloadCommands")
+        }
+        7 => {
+            s.section(462.0,"Meeting recording")
+            s.note(429.0,"Get consent first. Audio is stored as separate WAV tracks for up to one hour.")
+            s.toggle("Include system audio","system",244.0,383.0)
+            s.toggle("Echo cancellation","echo",536.0,383.0)
+            s.toggle("Speaker segments","diarize",244.0,343.0)
+            s.toggle("Meeting summary","summary",536.0,343.0)
+            s.note(86.0,"Move old Blood meeting folders to Trash after")
+            s.choice("retention","Keep all|7 days|30 days|90 days",rect(587.0,82.0,215.0,30.0))
+            s.note(132.0,"Speaker analysis requires local diarization weights. Summaries require Gemma.")
+            s.left(231.0,if Kit.flag(s.host,ns("meeting")) { "Stop and transcribe" } else { "Record meeting…" },"toggleMeeting")
+            s.right(231.0,"Show recordings","meetingFiles")
+            s.toggle("Include microphone","meetingMic",244.0,300.0)
+            s.right(297.0,"Audio input…","microphoneDevice")
+            s.right(180.0,"Download speaker models…","speakers")
+            s.left(180.0,"Transcribe saved meeting…","reprocess")
+            s.left(25.0,"Open meeting notes…","meetingNotes")
+            s.right(25.0,"Move meeting to Trash…","trashMeeting")
+        }
+        8 => {
+            s.section(461.0,"Voice processing")
+            s.toggle("Voice processing","voiceProcessing",244.0,418.0)
+            s.toggle("Automatic gain","automaticGain",536.0,418.0)
+            s.toggle("Preview only","preview",244.0,376.0)
+            s.note(330.0,"Gain                                                       Noise gate")
+            s.choice("gain","1.0|0.5|0.75|1.25|1.5|2.0",rect(242.0,290.0,270.0,30.0))
+            s.choice("gate","-55|-65|-60|-50|-45|-40|-35",rect(533.0,290.0,270.0,30.0))
+            s.left(222.0,if Kit.flag(s.host,ns("filtering")) { "Stop voice filter" } else { "Start voice filter" },"toggleFilter")
+            s.right(222.0,"Open driver installer…","installer")
+            s.left(112.0,"Filter input…","filterDevice")
+            let meter = s.label("Input inactive",rect(536.0,115.0,290.0,24.0),14.0,0.0)
+            Kit.bind(s.host,meter,ns("filterLevel"))
+            s.note(161.0,"Use headphones for preview. Routing to a virtual microphone requires the optional driver.")
+        }
+        9 => {
+            s.section(462.0,"Screen capture")
+            s.note(426.0,"Select a region, draw on the image and edit recognized text as notes.")
+            s.left(358.0,"Allow screen capture","screenPermission")
+            s.right(358.0,"Capture region…","captureText")
+            s.left(297.0,"Show captures","captureFiles")
+            s.right(297.0,"Reopen capture…","openCapture")
+        }
+        10 => {
+            s.section(461.0,"Release updates")
+            s.toggle("Check at launch and every 12 hours","updates",244.0,411.0)
+            s.note(367.0,"Only Blood packages with matching release digests are offered.")
+            s.left(301.0,"Check for updates…","manualCheck")
+            s.right(301.0,"Install signed update…","update")
+            s.toggle("Download verified releases","autoFetch",244.0,180.0)
+            s.toggle("Install when idle","autoInstall",536.0,180.0)
+            s.note(244.0,"Automatic replacement needs a Developer ID build signed by the same team.")
+        }
+        _ => {
+            s.section(460.0,"Test the output pipeline")
+            s.edit("draft",rect(244.0,322.0,600.0,119.0),true)
+            s.left(269.0,"Process text","previewOutput")
+            s.right(269.0,"Preview indicator","previewIndicator")
+            s.section(220.0,"Runtime")
+            s.right(218.0,"Test external insertion…","testInsert")
+            s.edit("runtime",rect(244.0,122.0,600.0,82.0),false)
+            s.toggle("Save benchmark transcripts","benchmarkText",244.0,84.0)
+            s.right(80.0,"Show results…","benchmarks")
+            s.left(36.0,"Export diagnostics","diagnostics")
+            s.right(36.0,"Benchmark WAV…","benchmark")
+        }
+    }
+}
+
+test "all twelve settings destinations retain Flutter navigation order" {
+    let names = pages()
+    assert names.len() == 12 && names[2] == "Output" && names[11] == "Playground"
+}

@@ -1,0 +1,34 @@
+namespace lease
+
+// 0 keep, 1 cold load, 2 release a handle, 3 retire its process.
+// Evaluate only on the owning serial queue. Monotonic milliseconds.
+@export("lab_eviction")
+pub fn eviction(loaded: bool, pending: u32, leases: u32, idle_ms: u64, limit_ms: u64,
+                pressure: bool, isolated: bool) -> u32 {
+    if !loaded { return if pending > 0 { 1 } else { 0 } }
+    if leases > 0 || pending > 0 { return 0 }
+    if !pressure && idle_ms < limit_ms { return 0 }
+    if isolated { 3 } else { 2 }
+}
+
+@export("lab_publish")
+pub fn publish(active: u64, received: u64, cancelled: bool) -> bool {
+    active != 0 && active == received && !cancelled
+}
+
+test "lazy load, pressure and delayed idle eviction" {
+    assert eviction(false,0,0,0,1000,false,false) == 0
+    assert eviction(false,1,0,0,1000,false,false) == 1
+    assert eviction(true,0,1,5000,1000,true,true) == 0
+    assert eviction(true,1,0,5000,1000,true,false) == 0
+    assert eviction(true,0,0,999,1000,false,false) == 0
+    assert eviction(true,0,0,1000,1000,false,false) == 2
+    assert eviction(true,0,0,1,1000,true,true) == 3
+}
+
+test "cancelled and stale completions cannot reach a target" {
+    assert !publish(0,0,false)
+    assert !publish(3,2,false)
+    assert !publish(3,3,true)
+    assert publish(3,3,false)
+}

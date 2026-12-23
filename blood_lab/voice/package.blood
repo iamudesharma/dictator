@@ -1,0 +1,4 @@
+Package {
+ name: "voice"
+ ffi: Ffi { symbols: ["moonshine_*","puts"], macos: Link { lib_dirs: ["vendor"], libs: ["moonshine"] } }
+}

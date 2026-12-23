@@ -1,0 +1,4 @@
+Package {
+ name: "lease"
+ ffi: Ffi { symbols: ["lab_eviction","lab_publish"] }
+}

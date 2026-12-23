@@ -1,0 +1,5 @@
+Package {
+ name: "lab"
+ caps: [.Env]
+ ffi: Ffi { symbols: ["*"], macos: Link { c_sources: ["image.m"], frameworks: ["AppKit","Carbon","ApplicationServices","Foundation","CoreFoundation","AudioToolbox","AVFoundation"], libs: ["objc"] } }
+}
