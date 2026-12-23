@@ -1,0 +1,908 @@
+{
+  "fixtureRuns": [
+    {
+      "worker": "base",
+      "wav": "fixture.wav",
+      "ms": 721,
+      "peakMiB": 1146.91,
+      "equal": true,
+      "words": 18
+    },
+    {
+      "worker": "optimized",
+      "wav": "fixture.wav",
+      "ms": 367,
+      "peakMiB": 878.22,
+      "equal": true,
+      "words": 18
+    },
+    {
+      "worker": "base",
+      "wav": "phrase.wav",
+      "ms": 338,
+      "peakMiB": 1146.12,
+      "equal": true,
+      "words": 9
+    },
+    {
+      "worker": "optimized",
+      "wav": "phrase.wav",
+      "ms": 206,
+      "peakMiB": 860.27,
+      "equal": true,
+      "words": 9
+    },
+    {
+      "worker": "base",
+      "wav": "jobs-silence.wav",
+      "ms": 745,
+      "peakMiB": 1156.33,
+      "equal": true,
+      "words": 0
+    },
+    {
+      "worker": "optimized",
+      "wav": "jobs-silence.wav",
+      "ms": 308,
+      "peakMiB": 870.31,
+      "equal": true,
+      "words": 0
+    },
+    {
+      "worker": "base",
+      "wav": "fleurs-en.wav",
+      "ms": 1092,
+      "peakMiB": 1177.61,
+      "equal": true,
+      "words": 17
+    },
+    {
+      "worker": "optimized",
+      "wav": "fleurs-en.wav",
+      "ms": 595,
+      "peakMiB": 897.64,
+      "equal": true,
+      "words": 17
+    },
+    {
+      "worker": "base",
+      "wav": "jfk.wav",
+      "ms": 1092,
+      "peakMiB": 1185.75,
+      "equal": true,
+      "words": 22
+    },
+    {
+      "worker": "optimized",
+      "wav": "jfk.wav",
+      "ms": 614,
+      "peakMiB": 899.77,
+      "equal": true,
+      "words": 22
+    },
+    {
+      "worker": "base",
+      "wav": "noise.wav",
+      "ms": 1471,
+      "peakMiB": 1204.12,
+      "equal": true,
+      "words": 0
+    },
+    {
+      "worker": "optimized",
+      "wav": "noise.wav",
+      "ms": 784,
+      "peakMiB": 914.05,
+      "equal": true,
+      "words": 0
+    },
+    {
+      "worker": "base",
+      "wav": "multitalker-2spk-mix.wav",
+      "ms": 1383,
+      "peakMiB": 1200.92,
+      "equal": true,
+      "words": 7
+    },
+    {
+      "worker": "optimized",
+      "wav": "multitalker-2spk-mix.wav",
+      "ms": 745,
+      "peakMiB": 911.12,
+      "equal": true,
+      "words": 7
+    },
+    {
+      "worker": "base",
+      "wav": "dots.wav",
+      "ms": 3619,
+      "peakMiB": 1255.28,
+      "equal": true,
+      "words": 104
+    },
+    {
+      "worker": "optimized",
+      "wav": "dots.wav",
+      "ms": 2028,
+      "peakMiB": 1119.28,
+      "equal": true,
+      "words": 104
+    },
+    {
+      "worker": "base",
+      "wav": "product-names.wav",
+      "ms": 6380,
+      "peakMiB": 1394.03,
+      "equal": true,
+      "words": 111
+    },
+    {
+      "worker": "optimized",
+      "wav": "product-names.wav",
+      "ms": 3637,
+      "peakMiB": 1115.12,
+      "equal": true,
+      "words": 111
+    }
+  ],
+  "fixtureMedians": {
+    "base": {
+      "ms": 1092,
+      "peakMiB": 1185.75
+    },
+    "optimized": {
+      "ms": 614,
+      "peakMiB": 899.77
+    }
+  },
+  "live": {
+    "before": [
+      {
+        "afterMiB": 89.1,
+        "appPeakMiB": 103.6,
+        "captureMs": 172,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4551,
+        "idleMiB": 94.4,
+        "insertToRestoredMs": 124,
+        "matchesPaste": true,
+        "peakMiB": 1129.7,
+        "played": true,
+        "recordingMiB": 719.3,
+        "samples": 657,
+        "startToTextMs": 6501,
+        "stopToTextMs": 1950,
+        "stopToWorkerExitMs": 1789,
+        "workerPeakMiB": 1048.3
+      },
+      {
+        "afterMiB": 58,
+        "appPeakMiB": 91.7,
+        "captureMs": 78,
+        "cleaned": false,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": false,
+        "focusLost": false,
+        "holdMs": 4554,
+        "idleMiB": 88.2,
+        "insertToRestoredMs": 204,
+        "matchesPaste": true,
+        "peakMiB": 1228.7,
+        "played": true,
+        "recordingMiB": 593,
+        "samples": 551,
+        "startToTextMs": 5174,
+        "stopToTextMs": 621,
+        "stopToWorkerExitMs": 547,
+        "workerPeakMiB": 1171.2
+      },
+      {
+        "afterMiB": 42,
+        "appPeakMiB": 43.9,
+        "captureMs": 121,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4557,
+        "idleMiB": 25.3,
+        "insertToRestoredMs": 182,
+        "matchesPaste": true,
+        "peakMiB": 1007.2,
+        "played": true,
+        "recordingMiB": 381.7,
+        "samples": 604,
+        "startToTextMs": 5930,
+        "stopToTextMs": 1373,
+        "stopToWorkerExitMs": 1220,
+        "workerPeakMiB": 967.7
+      },
+      {
+        "afterMiB": 40.8,
+        "appPeakMiB": 44.6,
+        "captureMs": 78,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4555,
+        "idleMiB": 42,
+        "insertToRestoredMs": 212,
+        "matchesPaste": true,
+        "peakMiB": 1150.4,
+        "played": true,
+        "recordingMiB": 327.1,
+        "samples": 602,
+        "startToTextMs": 5644,
+        "stopToTextMs": 1090,
+        "stopToWorkerExitMs": 1032,
+        "workerPeakMiB": 1116
+      },
+      {
+        "afterMiB": 41.9,
+        "appPeakMiB": 44.3,
+        "captureMs": 79,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": false,
+        "focusLost": false,
+        "holdMs": 4551,
+        "idleMiB": 40.8,
+        "insertToRestoredMs": 193,
+        "matchesPaste": true,
+        "peakMiB": 1135,
+        "played": true,
+        "recordingMiB": 214.8,
+        "samples": 555,
+        "startToTextMs": 5253,
+        "stopToTextMs": 702,
+        "stopToWorkerExitMs": 634,
+        "workerPeakMiB": 1093.9
+      }
+    ],
+    "after": [
+      {
+        "afterMiB": 60.2,
+        "appPeakMiB": 79.5,
+        "captureMs": 207,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4558,
+        "idleMiB": 74.7,
+        "insertToRestoredMs": 136,
+        "matchesPaste": true,
+        "peakMiB": 887.8,
+        "played": true,
+        "recordingMiB": 223.8,
+        "samples": 629,
+        "startToTextMs": 6341,
+        "stopToTextMs": 1783,
+        "stopToWorkerExitMs": 1567,
+        "workerPeakMiB": 831.4
+      },
+      {
+        "afterMiB": 48.8,
+        "appPeakMiB": 60.2,
+        "captureMs": 82,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4556,
+        "idleMiB": 57.7,
+        "insertToRestoredMs": 211,
+        "matchesPaste": true,
+        "peakMiB": 907.4,
+        "played": true,
+        "recordingMiB": 158,
+        "samples": 542,
+        "startToTextMs": 5087,
+        "stopToTextMs": 532,
+        "stopToWorkerExitMs": 473,
+        "workerPeakMiB": 859.5
+      },
+      {
+        "afterMiB": 47.4,
+        "appPeakMiB": 49.9,
+        "captureMs": 94,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4554,
+        "idleMiB": 48.4,
+        "insertToRestoredMs": 213,
+        "matchesPaste": true,
+        "peakMiB": 902.8,
+        "played": true,
+        "recordingMiB": 182.1,
+        "samples": 535,
+        "startToTextMs": 5073,
+        "stopToTextMs": 518,
+        "stopToWorkerExitMs": 462,
+        "workerPeakMiB": 856.6
+      },
+      {
+        "afterMiB": 46.7,
+        "appPeakMiB": 49.1,
+        "captureMs": 74,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4550,
+        "idleMiB": 46.7,
+        "insertToRestoredMs": 198,
+        "matchesPaste": true,
+        "peakMiB": 909.1,
+        "played": true,
+        "recordingMiB": 194.6,
+        "samples": 537,
+        "startToTextMs": 5020,
+        "stopToTextMs": 469,
+        "stopToWorkerExitMs": 338,
+        "workerPeakMiB": 862.8
+      },
+      {
+        "afterMiB": 45.6,
+        "appPeakMiB": 48.2,
+        "captureMs": 76,
+        "cleaned": true,
+        "clipboardChanged": 1,
+        "clipboardEqual": true,
+        "clipboardItems": 1,
+        "exactWords": true,
+        "focusLost": false,
+        "holdMs": 4551,
+        "idleMiB": 46,
+        "insertToRestoredMs": 192,
+        "matchesPaste": true,
+        "peakMiB": 903.5,
+        "played": true,
+        "recordingMiB": 130.8,
+        "samples": 538,
+        "startToTextMs": 5046,
+        "stopToTextMs": 495,
+        "stopToWorkerExitMs": 426,
+        "workerPeakMiB": 858.5
+      }
+    ]
+  },
+  "liveMedians": {
+    "before": {
+      "stopToWorkerExitMs": 1032,
+      "stopToTextMs": 1090,
+      "startToTextMs": 5644,
+      "insertToRestoredMs": 193,
+      "appPeakMiB": 44.6,
+      "workerPeakMiB": 1093.9,
+      "peakMiB": 1135,
+      "afterMiB": 42,
+      "recordingMiB": 381.7
+    },
+    "after": {
+      "stopToWorkerExitMs": 462,
+      "stopToTextMs": 518,
+      "startToTextMs": 5073,
+      "insertToRestoredMs": 198,
+      "appPeakMiB": 49.9,
+      "workerPeakMiB": 858.5,
+      "peakMiB": 903.5,
+      "afterMiB": 47.4,
+      "recordingMiB": 182.1
+    }
+  },
+  "screening": {
+    "sweep": [
+      {
+        "worker": "base",
+        "wav": "fixture.wav",
+        "ms": 1701,
+        "peakMiB": 1137.02,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "cpu3",
+        "wav": "fixture.wav",
+        "ms": 520,
+        "peakMiB": 1162.42,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "cpu4",
+        "wav": "fixture.wav",
+        "ms": 466,
+        "peakMiB": 1144.02,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "cpu6",
+        "wav": "fixture.wav",
+        "ms": 524,
+        "peakMiB": 1162.34,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "base",
+        "wav": "phrase.wav",
+        "ms": 350,
+        "peakMiB": 1145.22,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "cpu3",
+        "wav": "phrase.wav",
+        "ms": 266,
+        "peakMiB": 1144.97,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "cpu4",
+        "wav": "phrase.wav",
+        "ms": 223,
+        "peakMiB": 1143.61,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "cpu6",
+        "wav": "phrase.wav",
+        "ms": 295,
+        "peakMiB": 1146.73,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "base",
+        "wav": "jobs-silence.wav",
+        "ms": 571,
+        "peakMiB": 1126.28,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu3",
+        "wav": "jobs-silence.wav",
+        "ms": 376,
+        "peakMiB": 1142.91,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu4",
+        "wav": "jobs-silence.wav",
+        "ms": 335,
+        "peakMiB": 1158.33,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu6",
+        "wav": "jobs-silence.wav",
+        "ms": 530,
+        "peakMiB": 1152.27,
+        "equal": true,
+        "words": 0
+      }
+    ],
+    "compare": [
+      {
+        "worker": "base",
+        "wav": "fixture.wav",
+        "ms": 1829,
+        "peakMiB": 1038.73,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "half4",
+        "wav": "fixture.wav",
+        "ms": 384,
+        "peakMiB": 876.5,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "cpu4",
+        "wav": "fixture.wav",
+        "ms": 572,
+        "peakMiB": 1146.92,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "base",
+        "wav": "phrase.wav",
+        "ms": 337,
+        "peakMiB": 1144.95,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "half4",
+        "wav": "phrase.wav",
+        "ms": 208,
+        "peakMiB": 859.3,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "cpu4",
+        "wav": "phrase.wav",
+        "ms": 219,
+        "peakMiB": 1145.11,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "base",
+        "wav": "jobs-silence.wav",
+        "ms": 549,
+        "peakMiB": 1156.25,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "half4",
+        "wav": "jobs-silence.wav",
+        "ms": 291,
+        "peakMiB": 870.34,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu4",
+        "wav": "jobs-silence.wav",
+        "ms": 326,
+        "peakMiB": 1156.3,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "base",
+        "wav": "fleurs-en.wav",
+        "ms": 1060,
+        "peakMiB": 1179.73,
+        "equal": true,
+        "words": 17
+      },
+      {
+        "worker": "half4",
+        "wav": "fleurs-en.wav",
+        "ms": 562,
+        "peakMiB": 898.0,
+        "equal": true,
+        "words": 17
+      },
+      {
+        "worker": "cpu4",
+        "wav": "fleurs-en.wav",
+        "ms": 640,
+        "peakMiB": 1184.09,
+        "equal": true,
+        "words": 17
+      },
+      {
+        "worker": "base",
+        "wav": "jfk.wav",
+        "ms": 1085,
+        "peakMiB": 1182.0,
+        "equal": true,
+        "words": 22
+      },
+      {
+        "worker": "half4",
+        "wav": "jfk.wav",
+        "ms": 645,
+        "peakMiB": 896.67,
+        "equal": true,
+        "words": 22
+      },
+      {
+        "worker": "cpu4",
+        "wav": "jfk.wav",
+        "ms": 684,
+        "peakMiB": 1148.66,
+        "equal": true,
+        "words": 22
+      },
+      {
+        "worker": "base",
+        "wav": "noise.wav",
+        "ms": 1450,
+        "peakMiB": 1190.12,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "half4",
+        "wav": "noise.wav",
+        "ms": 783,
+        "peakMiB": 918.36,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu4",
+        "wav": "noise.wav",
+        "ms": 872,
+        "peakMiB": 1174.75,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "base",
+        "wav": "multitalker-2spk-mix.wav",
+        "ms": 1375,
+        "peakMiB": 1197.03,
+        "equal": true,
+        "words": 7
+      },
+      {
+        "worker": "half4",
+        "wav": "multitalker-2spk-mix.wav",
+        "ms": 716,
+        "peakMiB": 914.94,
+        "equal": true,
+        "words": 7
+      },
+      {
+        "worker": "cpu4",
+        "wav": "multitalker-2spk-mix.wav",
+        "ms": 869,
+        "peakMiB": 1200.98,
+        "equal": true,
+        "words": 7
+      }
+    ],
+    "long": [
+      {
+        "worker": "base",
+        "wav": "fixture.wav",
+        "ms": 756,
+        "peakMiB": 1147.14,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "half4",
+        "wav": "fixture.wav",
+        "ms": 427,
+        "peakMiB": 878.91,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "cpu4",
+        "wav": "fixture.wav",
+        "ms": 426,
+        "peakMiB": 1162.48,
+        "equal": true,
+        "words": 18
+      },
+      {
+        "worker": "base",
+        "wav": "phrase.wav",
+        "ms": 335,
+        "peakMiB": 1146.44,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "half4",
+        "wav": "phrase.wav",
+        "ms": 193,
+        "peakMiB": 860.44,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "cpu4",
+        "wav": "phrase.wav",
+        "ms": 206,
+        "peakMiB": 1145.25,
+        "equal": true,
+        "words": 9
+      },
+      {
+        "worker": "base",
+        "wav": "jobs-silence.wav",
+        "ms": 551,
+        "peakMiB": 1158.19,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "half4",
+        "wav": "jobs-silence.wav",
+        "ms": 300,
+        "peakMiB": 870.31,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu4",
+        "wav": "jobs-silence.wav",
+        "ms": 315,
+        "peakMiB": 1156.34,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "base",
+        "wav": "fleurs-en.wav",
+        "ms": 1053,
+        "peakMiB": 1181.28,
+        "equal": true,
+        "words": 17
+      },
+      {
+        "worker": "half4",
+        "wav": "fleurs-en.wav",
+        "ms": 574,
+        "peakMiB": 897.73,
+        "equal": true,
+        "words": 17
+      },
+      {
+        "worker": "cpu4",
+        "wav": "fleurs-en.wav",
+        "ms": 624,
+        "peakMiB": 1184.02,
+        "equal": true,
+        "words": 17
+      },
+      {
+        "worker": "base",
+        "wav": "jfk.wav",
+        "ms": 1076,
+        "peakMiB": 1182.03,
+        "equal": true,
+        "words": 22
+      },
+      {
+        "worker": "half4",
+        "wav": "jfk.wav",
+        "ms": 577,
+        "peakMiB": 899.8,
+        "equal": true,
+        "words": 22
+      },
+      {
+        "worker": "cpu4",
+        "wav": "jfk.wav",
+        "ms": 621,
+        "peakMiB": 1182.17,
+        "equal": true,
+        "words": 22
+      },
+      {
+        "worker": "base",
+        "wav": "noise.wav",
+        "ms": 1443,
+        "peakMiB": 1204.3,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "half4",
+        "wav": "noise.wav",
+        "ms": 744,
+        "peakMiB": 914.11,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "cpu4",
+        "wav": "noise.wav",
+        "ms": 823,
+        "peakMiB": 1204.38,
+        "equal": true,
+        "words": 0
+      },
+      {
+        "worker": "base",
+        "wav": "multitalker-2spk-mix.wav",
+        "ms": 1368,
+        "peakMiB": 1197.0,
+        "equal": true,
+        "words": 7
+      },
+      {
+        "worker": "half4",
+        "wav": "multitalker-2spk-mix.wav",
+        "ms": 737,
+        "peakMiB": 911.59,
+        "equal": true,
+        "words": 7
+      },
+      {
+        "worker": "cpu4",
+        "wav": "multitalker-2spk-mix.wav",
+        "ms": 803,
+        "peakMiB": 1201.05,
+        "equal": true,
+        "words": 7
+      }
+    ],
+    "extended": [
+      {
+        "worker": "base",
+        "wav": "dots.wav",
+        "ms": 3559,
+        "peakMiB": 1328.09,
+        "equal": true,
+        "words": 104
+      },
+      {
+        "worker": "half4",
+        "wav": "dots.wav",
+        "ms": 2126,
+        "peakMiB": 1119.41,
+        "equal": true,
+        "words": 104
+      },
+      {
+        "worker": "cpu4",
+        "wav": "dots.wav",
+        "ms": 2120,
+        "peakMiB": 1378.5,
+        "equal": true,
+        "words": 104
+      },
+      {
+        "worker": "base",
+        "wav": "product-names.wav",
+        "ms": 6835,
+        "peakMiB": 1055.2,
+        "equal": true,
+        "words": 111
+      },
+      {
+        "worker": "half4",
+        "wav": "product-names.wav",
+        "ms": 3487,
+        "peakMiB": 1113.33,
+        "equal": true,
+        "words": 111
+      },
+      {
+        "worker": "cpu4",
+        "wav": "product-names.wav",
+        "ms": 4057,
+        "peakMiB": 1265.98,
+        "equal": true,
+        "words": 111
+      }
+    ]
+  }
+}

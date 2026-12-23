@@ -1,0 +1,57 @@
+namespace aura
+
+fn guide(host: Obj) needs { Kit } {
+    let mic = if Kit.flag(host,ns("permission")) { "Input available" } else { "Check microphone access" }
+    let ax = if Kit.flag(host,ns("trusted")) { "Accessibility enabled" } else { "Accessibility required for external editors" }
+    let shortcut = string_of(Kit.read(host,ns("binding")))
+    let model = string_of(Kit.read(host,ns("modelTitle")))
+    let action = if shortcut == "Disabled" { "enable a shortcut in General, then use it" } else { "use ${shortcut}" }
+    let info = "${mic}\n${ax}\n${model}\n\nTry a sample in the private editor. For another app, click a field, ${action} and speak after the indicator appears. If delivery fails, focus the correct field and use Paste last dictation within five minutes."
+    let reply = dialog(ns("Dictation setup").raw,ns(info).raw,0,"Check input|Accessibility|Try sample|Test insertion|Close")
+    if Kit.flag(host,ns("busy")) { return }
+    match reply {
+        1000 => Kit.invoke(host,ns("microphone"))
+        1001 => Kit.invoke(host,ns("permission"))
+        1002 => Kit.invoke(host,ns("sampleClip"))
+        1003 => insertion_test(host)
+        _ => {}
+    }
+}
+
+fn insertion_test(host: Obj) needs { Kit } {
+    let field = Kit.auto(Kit.init(Kit.alloc(Kit.field()),rect(0.0,0.0,360.0,28.0)))
+    Kit.value(field,ns("AuraScribe insertion test"))
+    let help = "After starting, click the destination field within five seconds. This sends the text below without using your microphone."
+    if dialog(ns("Test external insertion").raw,ns(help).raw,field.raw,"Start countdown|Cancel") != 1000 { return }
+    let text = string_of(Kit.contents(field)).trim()
+    if text == "" || Kit.flag(host,ns("busy")) { return }
+    Kit.advance(host,4)
+    Kit.status(host,ns("Click a destination field within five seconds"))
+    Kit.delayTest(host,ns(text),5.0)
+}
+
+@export("aura_test_target")
+pub fn test_target(address: u64, input: u64) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        if Kit.flag(host,ns("front")) {
+            Kit.finish(host,ns("Choose an external editor and try again.").raw)
+            return
+        }
+        Kit.captureTarget(host,true,false)
+        Kit.testPaste(host,Obj {raw:input})
+    }
+}
+
+@export("aura_test_sent")
+pub fn test_sent(address: u64, text: u64, failed: bool) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        Kit.finish(host,0)
+        let missed = failed || dialog(ns("Did the text appear in your editor?").raw,ns("").raw,0,"Text appeared|Field stayed empty") == 1001
+        if missed {
+            Kit.buffer(host,Obj {raw:text},300.0)
+            Kit.notice(host,ns("Focus your field and use Paste last dictation within five minutes."))
+        } else { Kit.status(host,ns("Confirmed in your editor.")) }
+    }
+}

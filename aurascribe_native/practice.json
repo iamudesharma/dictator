@@ -1,0 +1,17 @@
+{
+  "moonshine": {
+    "approxMs": 648,
+    "samples": 8,
+    "sampledTreePeakMiB": 371.1
+  },
+  "parakeet_v3": {
+    "approxMs": 2581,
+    "samples": 35,
+    "sampledTreePeakMiB": 1218.3
+  },
+  "tiny.en": {
+    "approxMs": 630,
+    "samples": 9,
+    "sampledTreePeakMiB": 325.5
+  }
+}

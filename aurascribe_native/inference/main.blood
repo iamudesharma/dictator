@@ -1,0 +1,71 @@
+namespace inference
+priv extern service ASR {
+    fn wait_clip() -> i32 = "lab_wait_clip"
+    fn mark(phase: i32) = "lab_mark"
+    fn model() -> u64 = "lab_model"
+    fn session(model: u64, threads: i32) -> u64 = "lab_session"
+    fn params() -> u64 = "lab_run"
+    fn init() -> i32 = "transcribe_init_backends_default"
+    fn load(@ptr path: [u8], cfg: u64, @ptr mut model: [u64]) -> i32 = "transcribe_model_load_file"
+    fn create(model: u64, cfg: u64, @ptr mut session: [u64]) -> i32 = "transcribe_session_init"
+    fn decode(s: u64, @ptr pcm: [f32], n: i32, cfg: u64) -> i32 = "transcribe_run"
+    fn text(s: u64) -> u64 = "transcribe_full_text"
+    fn output(p: u64) -> i32 = "puts"
+    fn close(s: u64) = "transcribe_session_free"
+    fn free(r: u64) = "transcribe_model_free"
+    fn idle(n: u32) -> u32 = "sleep"
+    @c_symbol("lab_abort") fn cancel_cb() -> std.ffi.CFn<fn(u64) -> bool>
+    fn cancel(s: u64, cb: std.ffi.CFn<fn(u64) -> bool>, ctx: u64) = "transcribe_set_abort_callback"
+}
+@c_fn("lab_abort")
+pub fn abort_decode(_context: u64) -> bool { true }
+
+pub fn main() -> u8 {
+    let args = provide { std.sys.Host } { std.os.args() }
+    if args.len() < 2 { return 64 }
+    let path: Vec<u8> = []
+    for byte in std.bytes.of_str(args[0]) { path.push(byte) }
+    path.push(0)
+    let warm = args.len() > 2 && args[2] == "warm"
+    let cancel = args.len() > 2 && args[2] == "cancel"
+    provide { ASR } {
+        if warm { ASR.mark(0) }
+        if ASR.init() != 0 { return 1 }
+        let model = [0u64;1]
+        if ASR.load(path,ASR.model(),mut model) != 0 { return 2 }
+        if warm { ASR.mark(1) }
+        let gated = args.len() > 2 && args[2] == "recording"
+        let status = provide { std.sys.Host } { decode_clip(model[0],args[1],warm,cancel,gated) }
+        if warm { let _ = ASR.idle(1) }
+        ASR.free(model[0])
+        if warm { ASR.mark(3); let _ = ASR.idle(1); ASR.mark(4) }
+        status
+    }
+}
+// Per-clip worker. Load while the microphone runs, then wait for the
+// parent to finalize the WAV. No audio is decoded before the gate closes.
+fn decode_clip(model: u64, path: str, warm: bool, cancel: bool, gated: bool) -> u8 needs { ASR, std.sys.Fs } {
+        if gated && ASR.wait_clip() != 0 { return 14 }
+        let bytes = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => [] }
+        let clip_data = try { audio.decode_wav_mono(bytes.view_of())? } catch { audio.Error { .. } => { return 11 } }
+        if clip_data.sample_rate != 16000 || clip_data.samples.len() == 0 || clip_data.samples.len() > 16000*3600 { return 12 }
+        let pcm = clip_data.samples.view_of()
+        run_model(model,pcm,warm,cancel)
+}
+fn run_model(model: u64, pcm: [f32], warm: bool, cancel: bool) -> u8 needs { ASR } {
+    let session = [0u64;1]
+    if ASR.create(model,ASR.session(model,4),mut session) != 0 { return 3 }
+    let s = session[0]
+    defer { ASR.close(s) }
+    if cancel { ASR.cancel(s,ASR.cancel_cb(),0) }
+    let count: u64 = if warm { 3 } else { 1 }
+    for i in 0..count {
+        let code = ASR.decode(s,pcm,pcm.len().to_i32(),ASR.params())
+        if cancel { return if code == 13 { 0 } else { 4 } }
+        if code != 0 { return 5 }
+        let text = ASR.text(s)
+        if text == 0 || ASR.output(text) < 0 { return 6 }
+        if warm { ASR.mark(2) }
+    }
+    0
+}

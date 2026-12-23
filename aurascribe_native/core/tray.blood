@@ -1,0 +1,140 @@
+namespace aura
+
+fn menu_symbol(key: str) -> str {
+    match key {
+        "startNormal" => "waveform"
+        "stop" | "toggleMeeting" | "movieToggle" | "toggleFilter" => "stop.circle"
+        "cancel" | "cancelDownload" => "xmark.circle"
+        "paste" => "clipboard"
+        "copyLast" => "doc.on.doc"
+        "settings" => "gearshape"
+        "quit" => "power"
+        _ => ""
+    }
+}
+
+fn Screen.group(s: Screen, title: str, symbol: str) -> Screen needs { Kit } {
+    let row = Kit.item(s.root,ns(title),0,ns(""))
+    Kit.setImage(row,Kit.symbol(Kit.imageClass(),ns(symbol),0))
+    let child = Kit.auto(Kit.create(Kit.menuClass()))
+    Kit.submenu(row,child)
+    Screen { root:child, host:s.host }
+}
+
+fn Screen.item(s: Screen, title: str, key: str, active: bool) needs { Kit } {
+    s.add_action(title,key,active,menu_symbol(key))
+}
+fn Screen.add_action(s: Screen, title: str, key: str, active: bool, symbol: str) needs { Kit } {
+    let shortcut = match key { "quit" => "q", "settings" => ",", _ => "" }
+    let v = Kit.item(s.root,ns(title),Kit.selector(c"bloodClick:"),ns(shortcut))
+    Kit.target(v,s.host)
+    Kit.identify(v,ns(key))
+    if !symbol.is_empty() {
+        Kit.setImage(v,Kit.symbol(Kit.imageClass(),ns(symbol),0))
+    }
+    Kit.enabled(v,active)
+}
+fn Screen.divider(s: Screen) needs { Kit } {
+    Kit.append(s.root,Kit.separator(Kit.menuItem()))
+}
+fn Screen.info(s: Screen, key: str) needs { Kit } {
+    let v = Kit.item(s.root,Kit.read(s.host,ns(key)),0,ns(""))
+    Kit.enabled(v,false)
+}
+
+@export("aura_menu")
+pub fn menu(root: u64, host: u64, phase: u32) {
+    provide { Kit } {
+        let s = Screen {root:Obj {raw:root},host:Obj {raw:host}}
+        let meeting = Kit.flag(s.host,ns("meeting"))
+        let filter = Kit.flag(s.host,ns("filtering"))
+        let movie = Kit.flag(s.host,ns("movie"))
+        let ready = !movie && phase == 0 && !meeting && !filter
+        s.info("heading")
+        if Kit.flag(s.host,ns("showStatus")) { s.info("status") }
+        s.divider()
+        if ready {
+            s.item("Start dictation","startNormal",true)
+            if Kit.flag(s.host,ns("last")) {
+                s.item("Paste last dictation","paste",true)
+                s.item("Copy last dictation","copyLast",true)
+            }
+            let capture = s.group("Capture","camera.viewfinder")
+            capture.add_action("Capture area…","shotArea",true,"")
+            capture.add_action("Capture window…","shotWindow",true,"")
+            capture.add_action("Capture display","shotDisplay",true,"")
+            capture.add_action("Copy text from screen…","shotOCR",true,"")
+            capture.add_action("Record screen…","movieToggle",true,"")
+            capture.divider()
+            capture.add_action("Reopen capture…","openCapture",true,"")
+            capture.add_action("Screenshot history…","shotBrowse",true,"")
+            let more = s.group("More actions","ellipsis.circle")
+            more.add_action("Start raw dictation","startRaw",true,"")
+            more.add_action("Transform selection…","smartCommand",true,"")
+            more.add_action("Record meeting…","toggleMeeting",true,"")
+            more.add_action("Start voice filter","toggleFilter",true,"")
+            more.divider()
+            more.add_action("Dictation history…","history",true,"")
+        }
+        if phase == 1 { s.item("Stop and transcribe","stop",true) }
+        if phase == 1 || Kit.flag(s.host,ns("worker")) { s.item("Cancel","cancel",true) }
+        if Kit.flag(s.host,ns("download")) { s.item("Cancel download","cancelDownload",true) }
+        if meeting {
+            s.item("Stop meeting and transcribe","toggleMeeting",true)
+            s.item(if Kit.flag(s.host,ns("meetingPaused")) { "Resume meeting" } else { "Pause meeting" },"meetingPause",true)
+            if Kit.flag(s.host,ns("meetingHasMic")) {
+                s.item(if Kit.flag(s.host,ns("meetingMuted")) { "Unmute meeting microphone" } else { "Mute meeting microphone" },"meetingMute",true)
+            }
+        }
+        if movie { s.item("Stop screen recording","movieToggle",true) }
+        if filter { s.item("Stop voice filter","toggleFilter",true) }
+        s.divider()
+        s.item("Settings…","settings",true)
+        s.item("Quit AuraScribe Native","quit",!meeting && !movie)
+    }
+}
+
+@export("aura_model_item")
+pub fn model_item(root: u64,host: u64,id: [u8],name: [u8],missing: u64,selected: bool) {
+    provide { Kit } {
+        let s = Screen {root:Obj {raw:root},host:Obj {raw:host}}
+        if id.len() == 0 {
+            s.item("Import GGUF…","importGGUF",true)
+            s.divider()
+        } else {
+            let title = std.text.from_utf8_lossy(name)
+            if missing > 0 {
+                let mb = (missing + 999999) / 1000000
+                title.push("    ↓ ${mb} MB")
+            }
+            let v = Kit.item(s.root,ns(title),Kit.selector(c"selectModel:"),ns(""))
+            Kit.target(v,s.host)
+            Kit.data(v,ns(std.text.from_utf8_lossy(id)))
+            Kit.state(v,if selected { 1 } else { 0 })
+        }
+    }
+}
+
+// An accessory application still needs a responder-chain Edit menu for
+// Command-C/V, selection and undo in its own text views and secure fields.
+fn editing(app: Obj, host: Obj) needs { Kit } {
+    let main = Kit.auto(Kit.create(Kit.menuClass()))
+    let root = Kit.item(main,ns("AuraScribe Native"),0,ns(""))
+    let actions = Kit.auto(Kit.create(Kit.menuClass()))
+    let _ = Kit.item(actions,ns("Quit AuraScribe Native"),Kit.selector(c"terminate:"),ns("q"))
+    let find = Kit.item(actions,ns("Find a setting…"),Kit.selector(c"bloodClick:"),ns("k"))
+    Kit.identify(find,ns("findSettings"))
+    Kit.target(find,host)
+    Kit.submenu(root,actions)
+    let entry = Kit.item(main,ns("Edit"),0,ns(""))
+    let edit = Kit.auto(Kit.create(Kit.menuClass()))
+    let _ = Kit.item(edit,ns("Undo"),Kit.selector(c"undo:"),ns("z"))
+    let _ = Kit.item(edit,ns("Redo"),Kit.selector(c"redo:"),ns("Z"))
+    Kit.append(edit,Kit.separator(Kit.menuItem()))
+    let _ = Kit.item(edit,ns("Cut"),Kit.selector(c"cut:"),ns("x"))
+    let _ = Kit.item(edit,ns("Copy"),Kit.selector(c"copy:"),ns("c"))
+    let _ = Kit.item(edit,ns("Paste"),Kit.selector(c"paste:"),ns("v"))
+    let _ = Kit.item(edit,ns("Select All"),Kit.selector(c"selectAll:"),ns("a"))
+    Kit.submenu(entry,edit)
+    Kit.mainMenu(app,main)
+}

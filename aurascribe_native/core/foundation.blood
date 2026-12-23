@@ -1,0 +1,89 @@
+namespace aura
+
+// Convert immutable Foundation strings on the current autorelease pool.
+// Use the exact byte length, including embedded zeros.
+fn bytes_of(value: Obj) -> std.bytes.Bytes needs { Kit } {
+    let data = Kit.encoded(value,4)
+    let size = Kit.length(data)
+    let result = std.bytes.Bytes.with_capacity(size)
+    if size > 0 {
+        result.resize(size,0)
+        let dst = result.slice_mut(0,size)
+        Kit.copyBytes(data,mut dst,size)
+    }
+    result
+}
+
+fn string_of(value: Obj) -> str needs { Kit } {
+    if value.raw == 0 { return "" }
+    std.text.from_utf8_lossy(bytes_of(value).view_of())
+}
+
+fn values() -> Obj needs { Kit } { Kit.auto(Kit.create(Kit.dict())) }
+fn items() -> Obj needs { Kit } { Kit.auto(Kit.create(Kit.array())) }
+
+@export("aura_defaults")
+pub fn defaults() {
+    provide { Kit } {
+        let map = values()
+        for pair in ["volume=0.5","duckLevel=0.2","threshold=-35","limit=45 seconds","pause=1.5 seconds",
+            "duck=unchanged","idle=Per clip","retention=Keep all","gain=1.0","gate=-55","language=en",
+            "textDays=Keep all","shotDays=7 days","shotFormat=PNG","shotDelay=Off","shotCorner=Bottom left","shotOpen=None",
+            "movieSize=1080p","movieRate=30 fps","movieCodec=H.264","binding=Disabled","model=parakeet_v3","lastCommand=Make this more concise"] {
+            let parts = pair.split("=")
+            Kit.save(map,ns(parts[1]),ns(parts[0]))
+        }
+        for key in ["shotFreeze","shotSave","shotCopy","shotCard","shotShadow","movieCard","showNotes","meetingMic","fillers","autoCorrect","numbers","restore","sounds","top","indicator","echo","voiceProcessing","automaticGain","silence","fallback"] {
+            Kit.save(map,Kit.boolean(Kit.number(),true),ns(key))
+        }
+        Kit.register(Kit.defaults(Kit.preferences()),map)
+    }
+}
+
+fn append_rows(result: Obj, rows: Obj, merge: bool) needs { Kit } {
+    for i in 0..Kit.count(rows) {
+        if Kit.count(result) >= 100 { return }
+        let row = Kit.at(rows,i)
+        if !merge || !Kit.has(result,row) { Kit.collect(result,row) }
+    }
+}
+
+@export("aura_remember")
+pub fn remember(address: u64, value: u64) {
+    provide { Kit } {
+        let host = Obj {raw:address}
+        let text = Obj {raw:value}
+        if Kit.length(text) == 0 { return }
+        Kit.buffer(host,text,300.0)
+        if !Kit.flag(host,ns("history")) { return }
+        let old = Obj {raw:Kit.history(host)}
+        if old.raw == 0 { Kit.status(host,ns("Unreadable history preserved.")); return }
+        let records = items()
+        let row = values()
+        Kit.save(row,text,ns("text"))
+        if Kit.flag(host,ns("keepRaw")) {
+            let original = Kit.read(host,ns("originalText"))
+            if Kit.length(original) > 0 { Kit.save(row,original,ns("raw")) }
+        }
+        Kit.save(row,Kit.read(host,ns("currentModel")),ns("model"))
+        Kit.save(row,Kit.date(host),ns("date"))
+        Kit.collect(records,row)
+        append_rows(records,old,false)
+        Kit.saveHistory(host,records)
+    }
+}
+
+fn lookup(map: Obj, key: Obj) -> Obj needs { Kit } {
+    if map.raw == 0 { return Obj {raw:0} }
+    Obj {raw:Kit.lookup(map,key)}
+}
+
+fn count_of(obj: Obj) -> u64 needs { Kit } {
+    if obj.raw == 0 { return 0 }
+    Kit.count(obj)
+}
+fn seconds_of(map: Obj, key: str) -> f64 needs { Kit } {
+    let v = lookup(map,ns(key))
+    if v.raw == 0 { return 0.0 }
+    Kit.decimal(v)
+}

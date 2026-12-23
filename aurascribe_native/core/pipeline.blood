@@ -1,0 +1,100 @@
+namespace aura
+
+fn identifier(b: u8) -> bool {
+    letter(b) || b == '_' || (b >= '0' && b <= '9')
+}
+
+fn replace_words(text: str, from: str, to: str) -> str {
+    let src = std.bytes.of_str(text)
+    let key = std.bytes.of_str(from)
+    if key.len() == 0 || key.len() > src.len() { return text.clone() }
+    let out = std.bytes.Bytes.with_capacity(src.len())
+    let i = 0u64
+    while i < src.len() {
+        let end = i + key.len()
+        if end <= src.len() && (i == 0 || !identifier(src[i-1])) && (end == src.len() || !identifier(src[end])) {
+            let j = 0u64
+            while j < key.len() && std.text.ascii_lower(src[i+j]) == std.text.ascii_lower(key[j]) { j += 1 }
+            if j == key.len() {
+                out.push_str(to)
+                i = end
+                continue
+            }
+        }
+        out.push_byte(src[i])
+        i += 1
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+test "replacements ignore case but preserve larger words" {
+    assert replace_words("CAT catalog Cat","cat","dog") == "dog catalog dog"
+}
+
+// Rules run in order. A bundle-qualified rule is ignored in other editors.
+fn pipeline(text: str, bundle: str, rules: str, numbers: bool) -> str {
+    let result = if numbers { format_text(text) } else { text.clone() }
+    for row in std.text.split(rules, "\n") {
+        let pair = std.text.split(row, "=>")
+        if pair.len() != 2 { continue }
+        let fields = std.text.split(std.text.trim(pair[0]), "|")
+        if fields.len() == 2 && std.text.trim(fields[0]) != bundle { continue }
+        let needle = std.text.trim(fields[fields.len()-1])
+        if needle == "" || fields.len() > 2 { continue }
+        let replacement = std.text.trim(pair[1])
+        if result.len() > 65536 || replacement.len() > 512 { continue }
+        result = replace_words(result, needle, replacement)
+    }
+    result
+}
+
+@export("aura_output")
+pub fn output(text: [u8], bundle: [u8], rules: [u8], numbers: bool, mut dst: [u8]) -> u64 {
+    let result = pipeline(std.text.from_utf8_lossy(text), std.text.from_utf8_lossy(bundle),
+        std.text.from_utf8_lossy(rules), numbers)
+    write_text(result,mut dst)
+}
+
+// Signals for the native recorder. 0 = continue, 1 = silence, 2 = hard limit.
+@export("aura_endpoint")
+pub fn endpoint(elapsed: u64, last_voice: u64, pause_ms: u64) -> u32 {
+    if elapsed >= 300000 { return 2 }
+    if pause_ms > 0 && last_voice > 0 && elapsed >= last_voice && elapsed - last_voice >= pause_ms { return 1 }
+    0
+}
+
+@export("aura_args")
+pub fn arguments(id: [u8], architecture: [u8], language: [u8], vocabulary: [u8], mut dst: [u8]) -> u64 {
+    let arch = std.text.from_utf8_lossy(architecture)
+    let lang = std.text.from_utf8_lossy(language)
+    if !supported_language(lang) { return 0 }
+    let vocab = std.text.trim(std.text.from_utf8_lossy(vocabulary))
+    let args = "-q\n--threads\n2\n--backend\ncpu"
+    let key = std.text.from_utf8_lossy(id)
+    if key == "kb_whisper_medium" { args.push("\n-l\nsv") }
+    else if key == "nb_whisper_medium" { args.push("\n-l\nno") }
+    else if lang != "auto" && arch != "granite_speech5_ctc" &&
+            key != "orukeet" && key != "fluid_speech_pro" {
+        args.push("\n-l\n${lang}")
+    }
+    args.push("\n--n-ctx\n2048")
+    if vocab != "" {
+        let hints = std.text.replace(vocab, "\n", ",")
+        if arch == "parakeet" { args = "${args}\n--vocabulary\n${hints}" }
+        if arch == "whisper" { args = "${args}\n--initial-prompt\n${hints}" }
+    }
+    write_text(args,mut dst)
+}
+
+test "per-editor output preserves unicode and applies ordered replacements" {
+    let rules = "alpha => β\napp|β => γ"
+    assert pipeline("alpha five","app",rules,true) == "γ 5"
+    assert pipeline("alpha five","other",rules,false) == "β five"
+}
+
+test "silence only after speech and enforce bounded clips" {
+    assert endpoint(4000,0,1000) == 0
+    assert endpoint(3000,2200,1000) == 0
+    assert endpoint(3200,2200,1000) == 1
+    assert endpoint(300000,0,0) == 2
+}

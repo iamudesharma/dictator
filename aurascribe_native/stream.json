@@ -1,0 +1,7 @@
+{
+  "firstObservedPartialMs": 2004,
+  "stopToFinalMs": 151,
+  "exact": true,
+  "callbackCancelled": true,
+  "terminateMs": 3.9
+}

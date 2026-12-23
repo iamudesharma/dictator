@@ -1,0 +1,34 @@
+ok: check
+ok: check
+ok: check
+ok listed=0 picked=38 executed=0 passed=38 failed=0 skipped=0 refused=0 cached=38
+Synthetic archive import, linked-folder exclusion and preserving edits passed
+Direct worker and media CLI matched 105 characters
+MCP handshake, five tool schemas and unknown method OK
+Loopback API rejected invalid token and audio, valid result matched CLI
+TypeScript client and local server matched fixture duration and text length
+{'firstObservedPartialMs': 2008, 'stopToFinalMs': 118, 'exact': True, 'callbackCancelled': True, 'terminateMs': 2.2}
+Meeting pause and independent microphone mute state OK
+13 pages, 34 menu items
+Live prefix, nonactivating panel and ordered transformations OK
+moonshine editor 106 characters
+parakeet_v3 editor 105 characters
+tiny.en editor 107 characters
+In-app three-model comparison and sampled worker memory OK
+Ad hoc replacement rejected before mounting
+Partial transfer resumed and verified offline
+OpenCode fixture registration, loopback, owner permissions and stale PID checks OK
+129 selectors resolved
+Unique pasteboard restore, concurrent copy guard and Carbon registration OK
+Recording toolbar, reverse selection and clipped source pixels OK
+sandbox_extension_consume failed: 1 (Operation not permitted)
+Capture card, PNG/JPEG, crop, opaque redaction, undo, private history expiry, image clipboard and extended chords OK
+Script stdin, disabled approval and changed executable rejected OK
+Synthetic 48 to 16 kHz capture conversion and meter OK
+History deletion, staged preferences and Vision OCR OK
+Two-track alignment, checkpoint and prior version OK
+Read-only meeting search, speaker filters and MCP path restrictions OK
+Audio meeting import and transcript query OK
+Retained worker reuse and idle release OK
+All practice transcripts delivered without clipboard or history.
+{'moonshine': {'approxMs': 873, 'samples': 9, 'sampledTreePeakMiB': 326.0}, 'parakeet_v3': {'approxMs': 2464, 'samples': 33, 'sampledTreePeakMiB': 919.7}, 'tiny.en': {'approxMs': 728, 'samples': 9, 'sampledTreePeakMiB': 325.7}}

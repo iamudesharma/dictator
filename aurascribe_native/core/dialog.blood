@@ -1,0 +1,99 @@
+namespace aura
+
+@export("aura_dialog")
+pub fn native_dialog(title: u64, detail: u64, accessory: u64, buttons: [u8]) -> i64 {
+    provide { Kit } { dialog(title,detail,accessory,buttons) }
+}
+
+fn dialog(title: u64, detail: u64, accessory: u64, buttons: [u8]) -> i64 needs { Kit } {
+        let panel = Kit.auto(Kit.create(Kit.alert()))
+        Kit.message(panel,Obj {raw:title})
+        Kit.detail(panel,Obj {raw:detail})
+        if accessory != 0 { Kit.accessory(panel,Obj {raw:accessory}) }
+        for label in std.text.from_utf8_lossy(buttons).split("|") {
+            let _ = Kit.answer(panel,ns(label))
+        }
+        Kit.modal(panel)
+}
+
+@export("aura_viewer")
+pub fn viewer(host: u64, title: u64, editable: bool) -> bool {
+    provide { Kit } {
+        let root = Kit.auto(Kit.init(Kit.alloc(Kit.view()),rect(0.0,0.0,510.0,310.0)))
+        let screen = Screen {root,host:Obj {raw:host}}
+        if editable {
+            screen.edit("notes",rect(0.0,42.0,510.0,268.0),true)
+            let _ = screen.button("Dictate / Stop","practiceMic",rect(0.0,0.0,160.0,34.0))
+            let _ = screen.label("Wait for transcription before saving.",rect(174.0,6.0,332.0,21.0),13.0,-0.03)
+        } else { screen.edit("notes",rect(0.0,0.0,510.0,310.0),false) }
+        let labels = if editable { "Save notes|Cancel" } else { "Close" }
+        dialog(title,ns("").raw,root.raw,labels) == 1000
+    }
+}
+
+fn pane(width: f64, height: f64) -> Obj needs { Kit } {
+    Kit.auto(Kit.init(Kit.alloc(Kit.view()),rect(0.0,0.0,width,height)))
+}
+
+@export("aura_picker")
+pub fn picker(title: u64, detail: u64, entries: u64, index: i64) -> i64 {
+    provide { Kit } {
+        let list = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),rect(0.0,0.0,350.0,30.0)))
+        Kit.options(list,Obj {raw:entries})
+        Kit.pick(list,index)
+        if dialog(title,detail,list.raw,"Save|Cancel") != 1000 { return -1 }
+        Kit.index(list)
+    }
+}
+
+@export("aura_shortcuts")
+pub fn shortcuts(current: u64, selected: u64) -> bool {
+    provide { Kit } {
+        let screen = Screen {root:pane(486.0,437.0),host:Obj {raw:current}}
+        let boxes: Vec<Obj> = []
+        let y = 402.0
+        for name in ["Dictate","Raw dictation","Paste last","Transform selection","Capture and OCR","Capture menu","Area","Copy text","Window","Display","Screenshot history","Screen recording"] {
+            let _ = screen.label(name,rect(0.0,y,205.0,24.0),14.0,0.0)
+            let x = 195.0
+            for choices in [modifiers(),keys()] {
+                let list = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),rect(x,y,144.0,30.0)))
+                for key in choices.split("|") { Kit.option(list,ns(key)) }
+                Kit.select(list,Kit.at(screen.host,boxes.len()))
+                Kit.add(screen.root,list)
+                boxes.push(list)
+                x += 146.0
+            }
+            y -= 36.0
+        }
+        if dialog(ns("Global shortcuts").raw,ns("⌃ Control    ⌥ Option    ⇧ Shift    ⌘ Command. Dictation shortcuts toggle recording.").raw,screen.root.raw,"Save|Cancel") != 1000 { return false }
+        for list in boxes { Kit.collect(Obj {raw:selected},Kit.chosen(list)) }
+        true
+    }
+}
+
+@export("aura_command")
+pub fn command(source: [u8], _last: u64, selected: u64) -> u32 {
+    provide { Kit } {
+        let list = Kit.auto(Kit.init(Kit.alloc(Kit.popup()),rect(0.0,0.0,380.0,30.0)))
+        let steps: Vec<str> = ["uppercase","lowercase","format","vocabulary"]
+        for title in ["Uppercase","Lowercase","Format numbers and symbols","Apply vocabulary"] {
+            Kit.option(list,ns(title))
+        }
+        let enabled = lookup(Kit.defaults(Kit.preferences()),ns("openCode"))
+        let remote = enabled.raw != 0 && Kit.truth(enabled)
+        if remote { Kit.option(list,ns("Correct grammar · OpenCode")); steps.push("grammar") }
+        for line in std.text.from_utf8_lossy(source).split("\n") {
+            let pair = line.split("=>")
+            if pair.len() == 2 && (local_step(pair[1].trim()) || (remote && rewrite_step(pair[1].trim()))) {
+                Kit.option(list,ns(pair[0].trim()))
+                steps.push(pair[1].trim())
+            }
+        }
+        if dialog(ns("Transform selection").raw,ns(if remote { "Grammar, instruction and translation steps send selected text to your OpenCode provider." } else { "The selected text stays on this Mac." }).raw,list.raw,"Apply|Cancel") != 1000 { return 0 }
+        let i = Kit.index(list)
+        if i < 0 || i.to_u64() >= steps.len() { return 0 }
+        let op = steps[i.to_u64()]
+        Kit.collect(Obj {raw:selected},ns(op))
+        effect(std.bytes.of_str(op))
+    }
+}

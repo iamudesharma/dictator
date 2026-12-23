@@ -1,0 +1,55 @@
+namespace aura
+
+// Never pass arbitrary language text as additional process arguments.
+fn supported_language(code: str) -> bool {
+    if code == "auto" { return true }
+    let bytes = std.bytes.of_str(code)
+    bytes.len() == 2 && letter(bytes[0]) && letter(bytes[1])
+}
+
+@export("aura_arch")
+pub fn architecture(header: [u8], file_size: u64, mut dst: [u8]) -> u64 {
+    let info = gguf.inspect(header, file_size)
+    if info.status != gguf.Status.Ok { return 0 }
+    match gguf.get_str(header, "general.architecture") {
+        .None => 0
+        .Some(arch) => {
+            match arch {
+                "parakeet" | "whisper" | "qwen3_asr" | "sensevoice" | "cohere_asr" | "cohere_v2" | "granite_speech5_ctc" | "gigaam" | "moonshine" | "moonshine_streaming" => write_text(arch,mut dst)
+                _ => 0
+            }
+        }
+    }
+}
+
+fn write_text(result: str, mut dst: [u8]) -> u64 {
+    let bytes = std.bytes.of_str(result)
+    if bytes.len() > dst.len() { return 0 }
+    let i = 0u64
+    while i < bytes.len() { dst[i] = bytes[i]; i += 1 }
+    bytes.len()
+}
+
+@export("aura_prompt")
+pub fn prompt(kind: u32, source: [u8], target: [u8], mut dst: [u8]) -> u64 {
+    let text = std.text.from_utf8_lossy(source)
+    let language = std.text.from_utf8_lossy(target)
+    let instruction = match kind {
+        0 => "Transcribe this audio accurately. Use digits for numbers. Return only the transcription."
+        1 => "Fix spelling, grammar and punctuation. Preserve meaning, names, formatting and language. Return only the corrected text."
+        2 => "Translate the text into ${language}. Return only the translation."
+        3 => "Summarize this meeting excerpt in at most 60 words. Include decisions and action items only when supported by the transcript."
+        5 => "Rewrite professionally and clearly, preserving the meaning. Return only the replacement text."
+        6 => "Translate into natural Hindi. Return only the translation."
+        7 => "Summarize the essential points concisely. Return only the summary."
+        _ => "Rewrite the selection following this instruction: ${language}. Return only the rewritten text."
+    }
+    write_text("${instruction}\n\n${text}",mut dst)
+}
+
+test "reject incomplete GGUF and injected language arguments" {
+    let dst = [0u8; 32]
+    assert architecture("GGUF",4,mut dst) == 0
+    assert !supported_language("en\n-o")
+    assert supported_language("en")
+}

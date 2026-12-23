@@ -1,0 +1,262 @@
+{
+  "hashes": {
+    ".aurascribe/benchmarks/memory/fixture.wav": "6bc58a4efdf20daac252b6b1502632601a71efe0308f6757dc1eda34891a7e4f",
+    ".aurascribe/models/gguf/parakeet_v3/parakeet-tdt-0.6b-v3-Q8_0.gguf": "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
+    ".aurascribe/blood/models/whisper/ggml-tiny.en.bin": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
+    ".aurascribe/models/moonshine_tiny_int8/cached_decode.int8.onnx": "2aff28bba6a03d8dcf5c9feac45462629bae37317442299f28115ad09da773f6",
+    ".aurascribe/models/moonshine_tiny_int8/encode.int8.onnx": "8774dfba578de027ec6595c2c654a0836434489bc963a0db124a7f181f571acb",
+    ".aurascribe/models/moonshine_tiny_int8/preprocess.onnx": "f33addce61a143460fe753b5ee5b7db255e5140b5b779c065b94f6c83ff0bf4e",
+    ".aurascribe/models/moonshine_tiny_int8/uncached_decode.int8.onnx": "216737000dd5881a17aa043f6bbd286add33e4c3b0ae257153e2ec15438bdc41",
+    ".aurascribe/models/moonshine_tiny_int8/tokens.txt": "1165c2aeb9f72f457a83be2d459a09054f27490acd9b41bd43794dfd25e296ea",
+    "build/macos/Build/Products/Release/AuraScribe.app/Contents/Resources/aurascribe-transcribe": "c771fb831d703685b90d78372aff7149fa1281c280407d25b426ff0cb4933c01",
+    "aurascribe_blood/build/AuraScribe Blood.app/Contents/MacOS/transcribe": "70ef828da8ed4f014df20965d44429f5a043ba580e2f2dba323851e35d1f52c0"
+  },
+  "runs": [
+    {
+      "case": "idle",
+      "name": "flutter",
+      "iteration": 0,
+      "foot": 41943040,
+      "rss": 119586816,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "hybrid",
+      "iteration": 0,
+      "foot": 16148070,
+      "rss": 79364096,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "native",
+      "iteration": 0,
+      "foot": 15518924,
+      "rss": 76840960,
+      "children": 0
+    },
+    {
+      "case": "moonshine",
+      "name": "flutter",
+      "iteration": 0,
+      "ms": 554,
+      "rss": 253083648,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "hybrid",
+      "iteration": 0,
+      "ms": 541,
+      "rss": 253280256,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "native",
+      "iteration": 0,
+      "ms": 511,
+      "rss": 245907456,
+      "chars": 106
+    },
+    {
+      "case": "moonshine-parity",
+      "iteration": 0,
+      "exact": true
+    },
+    {
+      "case": "parakeet",
+      "name": "flutter",
+      "iteration": 0,
+      "ms": 2818,
+      "rss": 1189183488,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "hybrid",
+      "iteration": 0,
+      "ms": 864,
+      "rss": 1287815168,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "native",
+      "iteration": 0,
+      "ms": 840,
+      "rss": 1286881280,
+      "chars": 105
+    },
+    {
+      "case": "parakeet-parity",
+      "iteration": 0,
+      "exact": true
+    },
+    {
+      "case": "idle",
+      "name": "hybrid",
+      "iteration": 1,
+      "foot": 16043212,
+      "rss": 79314944,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "native",
+      "iteration": 1,
+      "foot": 15518924,
+      "rss": 76873728,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "flutter",
+      "iteration": 1,
+      "foot": 42362470,
+      "rss": 125517824,
+      "children": 0
+    },
+    {
+      "case": "moonshine",
+      "name": "hybrid",
+      "iteration": 1,
+      "ms": 763,
+      "rss": 244662272,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "native",
+      "iteration": 1,
+      "ms": 562,
+      "rss": 246923264,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "flutter",
+      "iteration": 1,
+      "ms": 530,
+      "rss": 253165568,
+      "chars": 106
+    },
+    {
+      "case": "moonshine-parity",
+      "iteration": 1,
+      "exact": true
+    },
+    {
+      "case": "parakeet",
+      "name": "hybrid",
+      "iteration": 1,
+      "ms": 2475,
+      "rss": 1218494464,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "native",
+      "iteration": 1,
+      "ms": 861,
+      "rss": 1286340608,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "flutter",
+      "iteration": 1,
+      "ms": 896,
+      "rss": 1284702208,
+      "chars": 105
+    },
+    {
+      "case": "parakeet-parity",
+      "iteration": 1,
+      "exact": true
+    },
+    {
+      "case": "idle",
+      "name": "native",
+      "iteration": 2,
+      "foot": 15623782,
+      "rss": 76840960,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "flutter",
+      "iteration": 2,
+      "foot": 41733324,
+      "rss": 124911616,
+      "children": 0
+    },
+    {
+      "case": "idle",
+      "name": "hybrid",
+      "iteration": 2,
+      "foot": 16043212,
+      "rss": 79347712,
+      "children": 0
+    },
+    {
+      "case": "moonshine",
+      "name": "native",
+      "iteration": 2,
+      "ms": 630,
+      "rss": 245972992,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "flutter",
+      "iteration": 2,
+      "ms": 476,
+      "rss": 253214720,
+      "chars": 106
+    },
+    {
+      "case": "moonshine",
+      "name": "hybrid",
+      "iteration": 2,
+      "ms": 498,
+      "rss": 245940224,
+      "chars": 106
+    },
+    {
+      "case": "moonshine-parity",
+      "iteration": 2,
+      "exact": true
+    },
+    {
+      "case": "parakeet",
+      "name": "native",
+      "iteration": 2,
+      "ms": 2086,
+      "rss": 1229701120,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "flutter",
+      "iteration": 2,
+      "ms": 843,
+      "rss": 1284390912,
+      "chars": 105
+    },
+    {
+      "case": "parakeet",
+      "name": "hybrid",
+      "iteration": 2,
+      "ms": 831,
+      "rss": 1288060928,
+      "chars": 105
+    },
+    {
+      "case": "parakeet-parity",
+      "iteration": 2,
+      "exact": true
+    }
+  ]
+}

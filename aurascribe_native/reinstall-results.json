@@ -1,0 +1,447 @@
+{
+  "summary": {
+    "flutter": {
+      "trials": 3,
+      "passed": 0,
+      "metrics": {
+        "captureFileMs": {
+          "n": 3,
+          "median": 149,
+          "minimum": 130,
+          "maximum": 249
+        },
+        "stopToWorkerExitMs": {
+          "n": 3,
+          "median": 2110,
+          "minimum": 779,
+          "maximum": 10280
+        },
+        "treeIdleMiB": {
+          "n": 3,
+          "median": 97.3,
+          "minimum": 86.8,
+          "maximum": 112.8
+        },
+        "appPeakMiB": {
+          "n": 3,
+          "median": 100.6,
+          "minimum": 89.7,
+          "maximum": 121.6
+        },
+        "treePeakMiB": {
+          "n": 3,
+          "median": 1236.7,
+          "minimum": 1194.8,
+          "maximum": 1245.6
+        },
+        "workerPeakMiB": {
+          "n": 3,
+          "median": 1146.7,
+          "minimum": 1103.7,
+          "maximum": 1154.3
+        },
+        "treeOneSecondAfterWorkerMiB": {
+          "n": 3,
+          "median": 87.5,
+          "minimum": 86.7,
+          "maximum": 97.1
+        },
+        "treeEndMiB": {
+          "n": 3,
+          "median": 87.6,
+          "minimum": 86.8,
+          "maximum": 97.1
+        }
+      }
+    },
+    "hybrid": {
+      "trials": 3,
+      "passed": 0,
+      "metrics": {
+        "captureFileMs": {
+          "n": 3,
+          "median": 62,
+          "minimum": 61,
+          "maximum": 172
+        },
+        "stopToWorkerExitMs": {
+          "n": 3,
+          "median": 1849,
+          "minimum": 739,
+          "maximum": 9720
+        },
+        "treeIdleMiB": {
+          "n": 3,
+          "median": 91,
+          "minimum": 83.1,
+          "maximum": 120.6
+        },
+        "appPeakMiB": {
+          "n": 3,
+          "median": 93.5,
+          "minimum": 84.4,
+          "maximum": 124.8
+        },
+        "treePeakMiB": {
+          "n": 3,
+          "median": 1254.4,
+          "minimum": 1192.1,
+          "maximum": 1259.5
+        },
+        "workerPeakMiB": {
+          "n": 3,
+          "median": 1172.5,
+          "minimum": 1109.4,
+          "maximum": 1179.2
+        },
+        "treeOneSecondAfterWorkerMiB": {
+          "n": 3,
+          "median": 83.6,
+          "minimum": 83.3,
+          "maximum": 93
+        },
+        "treeEndMiB": {
+          "n": 3,
+          "median": 83.4,
+          "minimum": 83.1,
+          "maximum": 93.1
+        }
+      }
+    },
+    "native": {
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "captureFileMs": {
+          "n": 3,
+          "median": 123,
+          "minimum": 112,
+          "maximum": 221
+        },
+        "stopToWorkerExitMs": {
+          "n": 3,
+          "median": 2040,
+          "minimum": 940,
+          "maximum": 2909
+        },
+        "stopToTextMs": {
+          "n": 3,
+          "median": 2080,
+          "minimum": 963,
+          "maximum": 2993
+        },
+        "startToTextMs": {
+          "n": 3,
+          "median": 6634,
+          "minimum": 5515,
+          "maximum": 7545
+        },
+        "insertToRestoredMs": {
+          "n": 3,
+          "median": 234,
+          "minimum": 200,
+          "maximum": 246
+        },
+        "treeIdleMiB": {
+          "n": 3,
+          "median": 53.8,
+          "minimum": 47.2,
+          "maximum": 97.2
+        },
+        "appPeakMiB": {
+          "n": 3,
+          "median": 58.1,
+          "minimum": 56.7,
+          "maximum": 104
+        },
+        "treePeakMiB": {
+          "n": 3,
+          "median": 1226.4,
+          "minimum": 1183.6,
+          "maximum": 1238.9
+        },
+        "workerPeakMiB": {
+          "n": 3,
+          "median": 1151.9,
+          "minimum": 1133.6,
+          "maximum": 1185.8
+        },
+        "treeOneSecondAfterWorkerMiB": {
+          "n": 3,
+          "median": 54.5,
+          "minimum": 54.5,
+          "maximum": 85.9
+        },
+        "treeEndMiB": {
+          "n": 3,
+          "median": 54.5,
+          "minimum": 54.5,
+          "maximum": 85.9
+        }
+      }
+    }
+  },
+  "trials": [
+    {
+      "app": "flutter",
+      "appPeakMiB": 121.6,
+      "captureFileMs": 249,
+      "captureObserved": 1,
+      "chars": 0,
+      "clipboardChanged": 0,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": false,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4560,
+      "insertToRestoredMs": -1,
+      "iteration": 1,
+      "pasteEvents": 0,
+      "played": true,
+      "samples": 1838,
+      "startToTextMs": -1,
+      "stopToTextMs": -1,
+      "stopToWorkerExitMs": 10280,
+      "stopToWorkerMs": 60,
+      "textEdits": 0,
+      "treeEndMiB": 97.1,
+      "treeIdleMiB": 112.8,
+      "treeOneSecondAfterWorkerMiB": 97.1,
+      "treePeakMiB": 1194.8,
+      "worker": "aurascribe-transcribe",
+      "workerPeakMiB": 1103.7
+    },
+    {
+      "app": "flutter",
+      "appPeakMiB": 100.6,
+      "captureFileMs": 149,
+      "captureObserved": 1,
+      "chars": 0,
+      "clipboardChanged": 0,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": false,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4560,
+      "insertToRestoredMs": -1,
+      "iteration": 2,
+      "pasteEvents": 0,
+      "played": true,
+      "samples": 1838,
+      "startToTextMs": -1,
+      "stopToTextMs": -1,
+      "stopToWorkerExitMs": 779,
+      "stopToWorkerMs": 49,
+      "textEdits": 0,
+      "treeEndMiB": 86.8,
+      "treeIdleMiB": 97.3,
+      "treeOneSecondAfterWorkerMiB": 86.7,
+      "treePeakMiB": 1245.6,
+      "worker": "aurascribe-transcribe",
+      "workerPeakMiB": 1146.7
+    },
+    {
+      "app": "flutter",
+      "appPeakMiB": 89.7,
+      "captureFileMs": 130,
+      "captureObserved": 1,
+      "chars": 0,
+      "clipboardChanged": 0,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": false,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4560,
+      "insertToRestoredMs": -1,
+      "iteration": 3,
+      "pasteEvents": 0,
+      "played": true,
+      "samples": 1837,
+      "startToTextMs": -1,
+      "stopToTextMs": -1,
+      "stopToWorkerExitMs": 2110,
+      "stopToWorkerMs": 50,
+      "textEdits": 0,
+      "treeEndMiB": 87.6,
+      "treeIdleMiB": 86.8,
+      "treeOneSecondAfterWorkerMiB": 87.5,
+      "treePeakMiB": 1236.7,
+      "worker": "aurascribe-transcribe",
+      "workerPeakMiB": 1154.3
+    },
+    {
+      "app": "hybrid",
+      "appPeakMiB": 124.8,
+      "captureFileMs": 172,
+      "captureObserved": 1,
+      "chars": 0,
+      "clipboardChanged": 0,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": false,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4552,
+      "insertToRestoredMs": -1,
+      "iteration": 1,
+      "pasteEvents": 0,
+      "played": true,
+      "samples": 1770,
+      "startToTextMs": -1,
+      "stopToTextMs": -1,
+      "stopToWorkerExitMs": 9720,
+      "stopToWorkerMs": 40,
+      "textEdits": 0,
+      "treeEndMiB": 93.1,
+      "treeIdleMiB": 120.6,
+      "treeOneSecondAfterWorkerMiB": 93,
+      "treePeakMiB": 1192.1,
+      "worker": "transcribe",
+      "workerPeakMiB": 1109.4
+    },
+    {
+      "app": "hybrid",
+      "appPeakMiB": 93.5,
+      "captureFileMs": 62,
+      "captureObserved": 1,
+      "chars": 0,
+      "clipboardChanged": 0,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": false,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4552,
+      "insertToRestoredMs": -1,
+      "iteration": 2,
+      "pasteEvents": 0,
+      "played": true,
+      "samples": 1834,
+      "startToTextMs": -1,
+      "stopToTextMs": -1,
+      "stopToWorkerExitMs": 739,
+      "stopToWorkerMs": 20,
+      "textEdits": 0,
+      "treeEndMiB": 83.1,
+      "treeIdleMiB": 91,
+      "treeOneSecondAfterWorkerMiB": 83.3,
+      "treePeakMiB": 1259.5,
+      "worker": "transcribe",
+      "workerPeakMiB": 1179.2
+    },
+    {
+      "app": "hybrid",
+      "appPeakMiB": 84.4,
+      "captureFileMs": 61,
+      "captureObserved": 1,
+      "chars": 0,
+      "clipboardChanged": 0,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": false,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4552,
+      "insertToRestoredMs": -1,
+      "iteration": 3,
+      "pasteEvents": 0,
+      "played": true,
+      "samples": 1834,
+      "startToTextMs": -1,
+      "stopToTextMs": -1,
+      "stopToWorkerExitMs": 1849,
+      "stopToWorkerMs": 29,
+      "textEdits": 0,
+      "treeEndMiB": 83.4,
+      "treeIdleMiB": 83.1,
+      "treeOneSecondAfterWorkerMiB": 83.6,
+      "treePeakMiB": 1254.4,
+      "worker": "transcribe",
+      "workerPeakMiB": 1172.5
+    },
+    {
+      "app": "native",
+      "appPeakMiB": 104,
+      "captureFileMs": 221,
+      "captureObserved": 1,
+      "chars": 50,
+      "clipboardChanged": 1,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": true,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4551,
+      "insertToRestoredMs": 200,
+      "iteration": 1,
+      "pasteEvents": 1,
+      "played": true,
+      "samples": 879,
+      "startToTextMs": 7545,
+      "stopToTextMs": 2993,
+      "stopToWorkerExitMs": 2909,
+      "stopToWorkerMs": 40,
+      "textEdits": 1,
+      "treeEndMiB": 85.9,
+      "treeIdleMiB": 97.2,
+      "treeOneSecondAfterWorkerMiB": 85.9,
+      "treePeakMiB": 1226.4,
+      "worker": "inference",
+      "workerPeakMiB": 1151.9
+    },
+    {
+      "app": "native",
+      "appPeakMiB": 58.1,
+      "captureFileMs": 123,
+      "captureObserved": 1,
+      "chars": 50,
+      "clipboardChanged": 1,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": true,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4553,
+      "insertToRestoredMs": 234,
+      "iteration": 2,
+      "pasteEvents": 1,
+      "played": true,
+      "samples": 795,
+      "startToTextMs": 6634,
+      "stopToTextMs": 2080,
+      "stopToWorkerExitMs": 2040,
+      "stopToWorkerMs": 39,
+      "textEdits": 1,
+      "treeEndMiB": 54.5,
+      "treeIdleMiB": 47.2,
+      "treeOneSecondAfterWorkerMiB": 54.5,
+      "treePeakMiB": 1183.6,
+      "worker": "inference",
+      "workerPeakMiB": 1133.6
+    },
+    {
+      "app": "native",
+      "appPeakMiB": 56.7,
+      "captureFileMs": 112,
+      "captureObserved": 1,
+      "chars": 50,
+      "clipboardChanged": 1,
+      "clipboardEqual": true,
+      "clipboardItems": 1,
+      "exactWords": true,
+      "focusLost": false,
+      "hotkeyIntervalMs": 4552,
+      "insertToRestoredMs": 246,
+      "iteration": 3,
+      "pasteEvents": 1,
+      "played": true,
+      "samples": 684,
+      "startToTextMs": 5515,
+      "stopToTextMs": 963,
+      "stopToWorkerExitMs": 940,
+      "stopToWorkerMs": 30,
+      "textEdits": 1,
+      "treeEndMiB": 54.5,
+      "treeIdleMiB": 53.8,
+      "treeOneSecondAfterWorkerMiB": 54.5,
+      "treePeakMiB": 1238.9,
+      "worker": "inference",
+      "workerPeakMiB": 1185.8
+    }
+  ]
+}
